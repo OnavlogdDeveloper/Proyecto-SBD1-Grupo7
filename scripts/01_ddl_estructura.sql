@@ -26,7 +26,7 @@ create table AGENCIAS_VIAJES (
 -- 2. PROVEEDORES
 create table PROVEEDORES (
   id_empresa  number   (2)     not null,
-  rif         number   (10)º    not null,
+  rif         number   (10)    not null,
   nombre      varchar2(100) not null,
   tipo        varchar2(30)  not null,
   constraint pk_proveedores primary key (id_empresa),
@@ -176,40 +176,41 @@ create table DET_SERVICIOS (
 --CREATE TABLES
 create table PAISES(
     id number(2) primary key ,
-    nombre varchar2(15) not null,
-    region_tour varchar2(15) not null,
-    nacionalidad varchar2(15) not null,
-    continente varchar2(15) not null,
+    nombre varchar2(15) not null unique,
+    region_tour varchar2(30) not null,
+    nacionalidad varchar2(30) not null,
+    continente varchar2(30) not null,
     constraint list_region check(region_tour in ('EUR', 'AMO', 'ANZP', 'AS', 'MCSA', 'USACC')),
     constraint list_continente check(continente in ('EU', 'AS', 'OC', 'AM', 'AF'))
 );
 
 create table CLIENTES(
     id_general number(2) primary key,
-    nombre varchar2(15) not null,
+    nombre varchar2(30) not null,
     documento number(10) not null unique,
     cliente varchar2(10) not null,
-    primer_apellido varchar2(20),
-    segundo_apellido varchar2(20),
+    primer_apellido varchar2(30),
+    segundo_apellido varchar2(30),
     constraint tipo_clte check(cliente in ('NATURAL', 'JURIDICO'))
 );
 
 create table VIAJEROS(
     id_general number(2) primary key,
-    primer_nombre varchar2(30) not null,
-    primer_apellido varchar2(30) not null,
-    segundo_apellido varchar2(30) not null,
-    genero varchar2(1) not null,
-    segundo_nombre varchar2(30),
-    fecha_nacimiento date default sysdate not null,
+    primer_nombre varchar2(50) not null,
+    primer_apellido varchar2(50) not null,
+    segundo_apellido varchar2(50) not null,
+    genero char(1) not null,
+    fecha_nacimiento date not null,
+    segundo_nombre varchar2(50),
     constraint list_genero check (genero in('F', 'M'))
 );
 
 create table CIUDADES(
-    id number(2) primary key,
+    id number(2) not null,
     id_pais number(2) not null,
-    nombre varchar2(15) not null,
-    descrip_turist varchar2(30) not null,
+    nombre varchar2(30) not null,
+    descrip_turist varchar2(100) not null,
+    constraint id_ciudad primary key(id, id_pais),
     constraint fk_pais foreign key (id_pais) references PAISES (id)
 );
 
@@ -226,18 +227,22 @@ create table PASAPORTES(
 create sequence seq_paises
 increment by 1
 start with 1;
+alter sequence seq_paises restart start with 1;
 
 create sequence seq_clientes
 increment by 1
 start with 1;
+alter sequence seq_clientes restart start with 1;
 
 create sequence seq_viajeros
 increment by 1
 start with 1;
+alter sequence seq_viajeros restart start with 1;
 
 create sequence seq_ciudades
 increment by 1
 start with 1;
+alter sequence seq_ciudades restart start with 1;
 
 --INDEX
 create index idx_ciudades_pais on CIUDADES(id_pais);
@@ -252,32 +257,32 @@ create index idx_pasaport_vjro on PASAPORTES(id_viajero);
 --  CREATE INDEX y CREATE VIEW correspondientes a Cristian Terán]
 
 create table ITINERARIOS(
-    id_paq_turist number(10) not null,
-    id_agen_viajes number(10) not null,
+    id_paq_turist number(2) not null,
+    id_agen_viajes number(2) not null,
     id_ciudad number(2) not null,
     id_pais number(2) not null,
     secuencia number(3) not null,
-    estadia_dias number not null,
+    estadia_dias number(3) not null,
     constraint pk_itinerarios primary key (id_ciudad, id_pais, id_paq_turist, id_agen_viajes),
     constraint fk_turist_agen foreign key(id_paq_turist, id_agen_viajes) references PAQUETE_TURISTICO(id, id_agencia_viajes),
     constraint fk_ciu_pais foreign key(id_ciudad, id_pais) references CIUDADES(id, id_pais)
 );
 
 create table REG_AGENCIAS(
-    id_agen_viajes number not null,
+    id_agen_viajes number(2) not null,
     id_cliente number(2) not null,
     fecha_registro date default sysdate not null,
-    nro_cliente number not null unique,
+    nro_cliente number(2) not null unique,
     constraint pk_reg_agencias primary key(id_agen_viajes, id_cliente),
     constraint fk_agen_viajes foreign key(id_agen_viajes) references AGENCIAS_VIAJES(id),
     constraint fk_cliente foreign key(id_cliente) references CLIENTES(id_general)
 );
 
 create table REG_PASAJEROS(
-    id_agen_viaje number(10) not null,
+    id_agen_viaje number(2) not null,
     id_viajero number(2) not null,
     fecha_registro date default sysdate not null,
-    nro_viajero number not null unique,
+    nro_viajero number(2) not null unique,
     constraint pk_reg_pasajero primary key(id_agen_viaje, id_viajero),
     constraint fk_agen_viaje foreign key(id_agen_viaje) references AGENCIAS_VIAJES(id),
     constraint fk_vjro foreign key(id_viajero) references VIAJEROS(id_general)
@@ -287,13 +292,14 @@ create table PAQUETE_CONTRATOS(
     nro_presupuesto number(2) not null,
     id_paq_turist number(2) not null,
     id_agencia_viajes number(2) not null,
-    fecha_aprob date default sysdate not null unique,
+    fecha_aprob date default sysdate not null,
     cost_total number(8,2) not null,
-    nro_factura number(2) not null,
+    nro_factura number(2) not null unique ,
     nro_reg_client number(2) not null,
     id_asesor number(2),
     fecha_salida date,
     constraint pk_paq_contr primary key (nro_presupuesto,id_paq_turist,id_agencia_viajes),
+    CONSTRAINT chk_paq_cost_total CHECK (cost_total > 0),
     constraint fk_paq_turist_agen_vj foreign key (id_paq_turist,id_agencia_viajes) references PAQUETE_TURISTICO(id,id_agencia_viajes)
 );
 
@@ -320,3 +326,132 @@ create table VALORACION_VIAJES(
     constraint fk_pais_ciu foreign key (id_ciudad, id_pais)
     references CIUDADES(id, id_pais)
 );
+
+--POSIBLES VIEWS
+
+--1. Catálogo de paquetes con tarifa vigente
+create or replace view VW_CATALOGO_PAQUETES as select
+    a.id ID_AGENCIA,
+    a.nombre AGENCIA,
+    p.id ID_PAQUETE,
+    p.nombre NOMBRE_PAQUETE,
+    p.duracion_total_dias,
+    p.cantidad_personas,
+    hp.cost_base_dia COSTO_DIARIO_VIGENTE,
+    (hp.cost_base_dia * p.duracion_total_dias) COSTO_ESTIMADO_TOTAL
+from PAQUETE_TURISTICO p,
+     AGENCIAS_VIAJES a,
+     HIST_PRECIOS hp
+where a.id = p.id_agencia_viajes
+  and hp.id_paq_turist(+) = p.id
+  and hp.id_agencia_viajes(+) = p.id_agencia_viajes
+  and hp.fecha_fin(+) is null;
+
+--2. Itinerario detallado por paquete
+create or replace view VW_ITINERARIO_DETALLADO as select
+    p.id_agencia_viajes,
+    p.id id_paquete,
+    p.nombre paquete,
+    it.secuencia orden_visita,
+    it.estadia_dias dias_estadia,
+    c.nombre ciudad,
+    c.descrip_turist descripcion_ciudad,
+    pa.nombre pais,
+    pa.region_tour,
+    pa.continente
+from ITINERARIOS it,
+     PAQUETE_TURISTICO p,
+     CIUDADES c,
+     PAISES pa
+where p.id = it.id_paq_turist
+  and p.id_agencia_viajes = it.id_agen_viajes
+  and c.id = it.id_ciudad
+  and c.id_pais = it.id_pais
+  and pa.id = c.id_pais
+order by p.id_agencia_viajes, p.id, it.secuencia;
+
+--3. Calendario de salidas disponibles
+create or replace view VW_SALIDAS_DISPONIBLES as select
+    a.nombre agencia,
+    p.id id_paquete,
+    p.nombre paquete,
+    ca.fecha_salida,
+    p.duracion_total_dias,
+    (ca.fecha_salida + p.duracion_total_dias) fecha_retorno_estimada,
+    ca.descripcion detalle_salida
+from CALENDARIO_ANUAL ca,
+     PAQUETE_TURISTICO p,
+     AGENCIAS_VIAJES a
+where p.id = ca.id_paq_turist
+  and p.id_agencia_viajes = ca.id_agencia_viajes
+  and a.id = p.id_agencia_viajes
+  and ca.fecha_salida >= trunc(sysdate);
+
+--4. Resumen de contratos y facturación
+create or replace view VW_CONTRATOS_FACTURACION as select
+    pc.nro_presupuesto,
+    pc.nro_factura,
+    pc.fecha_aprob,
+    pc.fecha_salida,
+    a.nombre agencia,
+    p.nombre paquete,
+    ra.nro_cliente nro_cliente_agencia,
+    cl.nombre cliente,
+    asv.nombre || ' ' || asv.apellido asesor_asignado,
+    pc.cost_total
+FROM PAQUETE_CONTRATOS pc,
+     AGENCIAS_VIAJES a,
+     PAQUETE_TURISTICO p,
+     REG_AGENCIAS ra,
+     CLIENTES cl,
+     ASESOR_VIAJES asv
+where a.id = pc.id_agencia_viajes
+  and p.id = pc.id_paq_turist
+  and p.id_agencia_viajes = pc.id_agencia_viajes
+  and ra.nro_cliente = pc.nro_reg_client
+  and ra.id_agen_viajes = pc.id_agencia_viajes
+  and cl.id_general = ra.id_cliente
+  and asv.id(+) = pc.id_asesor;
+
+--5. Manifiesto de viajeros por contrato
+CREATE OR REPLACE VIEW VW_MANIFIESTO_VIAJEROS AS
+SELECT
+    dp.id_pqte_contr                                        AS nro_presupuesto,
+    dp.id_agen_vje                                          AS id_agencia_viajes,
+    pc.nro_factura,
+    pc.fecha_salida,
+    v.id_general                                            AS id_viajero,
+    v.primer_nombre || ' ' || v.primer_apellido             AS nombre_viajero,
+    v.genero,
+    v.fecha_nacimiento,
+    TRUNC(MONTHS_BETWEEN(SYSDATE, v.fecha_nacimiento) / 12) AS edad_actual
+FROM DET_PASAJEROS dp,
+     PAQUETE_CONTRATOS pc,
+     VIAJEROS v
+WHERE pc.nro_presupuesto = dp.id_pqte_contr
+  AND pc.id_paq_turist = dp.id_pqte_turist
+  AND pc.id_agencia_viajes = dp.id_agen_vje
+  AND v.id_general = dp.id_vjro;
+
+--6. Ranking de valoraciones por destino
+CREATE OR REPLACE VIEW VW_RANKING_DESTINOS AS
+SELECT
+    pa.nombre               AS pais,
+    c.nombre                AS ciudad,
+    COUNT(vv.valor)         AS total_valoraciones,
+    ROUND(AVG(vv.valor), 2) AS promedio_puntuacion,
+    MIN(vv.valor)           AS puntuacion_minima,
+    MAX(vv.valor)           AS puntuacion_maxima
+FROM VALORACION_VIAJES vv,
+     CIUDADES c,
+     PAISES pa
+WHERE c.id = vv.id_ciudad
+  AND c.id_pais = vv.id_pais
+  AND pa.id = c.id_pais
+GROUP BY pa.nombre, c.nombre;
+
+--Temas para aclarar con Onassis
+--1.en PAQUETE_CONTRATOS Creo que deberia tener un UNIQUE para nro_factura y nro_reg_client.
+--2.Proponer no ponerle a todos los atributos tipo fecha un default sysdate para que sean mas variado los inserts.
+--3.Aclarar si PAISES y CIUDADES en su atributo nombre debe ser unico.
+
