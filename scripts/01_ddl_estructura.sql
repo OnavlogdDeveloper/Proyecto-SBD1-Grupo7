@@ -243,3 +243,80 @@ start with 1;
 create index idx_ciudades_pais on CIUDADES(id_pais);
 create index idx_pasaport_pais on PASAPORTES(id_pais);
 create index idx_pasaport_vjro on PASAPORTES(id_viajero);
+
+-- =============================================================================
+-- SECCIÓN 3: CRISTIAN TERÁN
+-- =============================================================================
+
+-- [Registrar aquí las sentencias CREATE TABLE, ALTER TABLE, CREATE SEQUENCE,
+--  CREATE INDEX y CREATE VIEW correspondientes a Cristian Terán]
+
+create table ITINERARIOS(
+    id_paq_turist number(10) not null,
+    id_agen_viajes number(10) not null,
+    id_ciudad number(2) not null,
+    id_pais number(2) not null,
+    secuencia number(3) not null,
+    estadia_dias number not null,
+    constraint pk_itinerarios primary key (id_ciudad, id_pais, id_paq_turist, id_agen_viajes),
+    constraint fk_turist_agen foreign key(id_paq_turist, id_agen_viajes) references PAQUETE_TURISTICO(id, id_agencia_viajes),
+    constraint fk_ciu_pais foreign key(id_ciudad, id_pais) references CIUDADES(id, id_pais)
+);
+
+create table REG_AGENCIAS(
+    id_agen_viajes number not null,
+    id_cliente number(2) not null,
+    fecha_registro date default sysdate not null,
+    nro_cliente number not null unique,
+    constraint pk_reg_agencias primary key(id_agen_viajes, id_cliente),
+    constraint fk_agen_viajes foreign key(id_agen_viajes) references AGENCIAS_VIAJES(id),
+    constraint fk_cliente foreign key(id_cliente) references CLIENTES(id_general)
+);
+
+create table REG_PASAJEROS(
+    id_agen_viaje number(10) not null,
+    id_viajero number(2) not null,
+    fecha_registro date default sysdate not null,
+    nro_viajero number not null unique,
+    constraint pk_reg_pasajero primary key(id_agen_viaje, id_viajero),
+    constraint fk_agen_viaje foreign key(id_agen_viaje) references AGENCIAS_VIAJES(id),
+    constraint fk_vjro foreign key(id_viajero) references VIAJEROS(id_general)
+);
+
+create table PAQUETE_CONTRATOS(
+    nro_presupuesto number(2) not null,
+    id_paq_turist number(2) not null,
+    id_agencia_viajes number(2) not null,
+    fecha_aprob date default sysdate not null unique,
+    cost_total number(8,2) not null,
+    nro_factura number(2) not null,
+    nro_reg_client number(2) not null,
+    id_asesor number(2),
+    fecha_salida date,
+    constraint pk_paq_contr primary key (nro_presupuesto,id_paq_turist,id_agencia_viajes),
+    constraint fk_paq_turist_agen_vj foreign key (id_paq_turist,id_agencia_viajes) references PAQUETE_TURISTICO(id,id_agencia_viajes)
+);
+
+create table DET_PASAJEROS(
+    id_vjro number(2) not null,
+    id_pqte_contr number(2) not null,
+    id_pqte_turist number(2) not null,
+    id_agen_vje number(2) not null,
+    constraint pk_det_pasajero primary key(id_pqte_contr,id_pqte_turist, id_vjro, id_agen_vje),
+    constraint fk_viajro foreign key (id_vjro) references VIAJEROS(id_general),
+    constraint fk_contr_turst_agen_vjes foreign key (id_pqte_contr, id_pqte_turist, id_agen_vje) references PAQUETE_CONTRATOS(nro_presupuesto,id_paq_turist,id_agencia_viajes)
+);
+
+create table VALORACION_VIAJES(
+    id_paq_cont number(2) not null,
+    id_paq_turistico number(2) not null,
+    id_agencia_vjes number(2) not null,
+    id_ciudad number(2) not null,
+    id_pais number(2) not null,
+    valor number(2) not null,
+    constraint pk_val_vjes primary key (id_agencia_vjes, id_paq_turistico, id_paq_cont, id_pais, id_ciudad),
+    constraint fk_paque_contr foreign key (id_paq_cont, id_paq_turistico, id_agencia_vjes)
+    references PAQUETE_CONTRATOS(nro_presupuesto,id_paq_turist,id_agencia_viajes),
+    constraint fk_pais_ciu foreign key (id_ciudad, id_pais)
+    references CIUDADES(id, id_pais)
+);
