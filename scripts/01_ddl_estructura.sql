@@ -166,6 +166,43 @@ create table DET_SERVICIOS (
   constraint chk_detserv_tipo  check (tipo_servicio in ('BOLETOS', 'ALQ_CARROS', 'ALOJAMIENTO')),
   constraint chk_detserv_com   check (comida is null or comida in ('S', 'N'))
 );
+
+--SEQUENCES
+create sequence seq_agen_viajes
+increment by 1
+start with 1;
+alter sequence seq_agen_viajes restart start with 1;
+
+create sequence seq_provedores
+increment by 1
+start with 1;
+alter sequence seq_provedores restart start with 1;
+
+create sequence seq_asesor_viajes
+increment by 1
+start with 1;
+alter sequence seq_asesor_viajes restart start with 1;
+
+create sequence seq_area_interes
+increment by 1
+start with 1;
+alter sequence seq_area_interes restart start with 1;
+
+create sequence seq_paq_turist
+increment by 1
+start with 1;
+alter sequence seq_paq_turist restart start with 1;
+
+create sequence seq_espe_detalle
+increment by 1
+start with 1;
+alter sequence seq_espe_detalle restart start with 1;
+
+create sequence seq_det_servicios
+increment by 1
+start with 1;
+alter sequence seq_det_servicios restart start with 1;
+
 -- =============================================================================
 -- SECCIÓN 2: CRISTIAN TERÁN
 -- =============================================================================
@@ -187,11 +224,11 @@ create table PAISES(
 create table CLIENTES(
     id_general number(2) primary key,
     nombre varchar2(30) not null,
-    documento number(10) not null unique,
+    doc_identidad_rif number(10) not null unique,
     cliente varchar2(10) not null,
     primer_apellido varchar2(30),
     segundo_apellido varchar2(30),
-    constraint tipo_clte check(cliente in ('NATURAL', 'JURIDICO'))
+    constraint tipo check(cliente in ('NATURAL', 'JURIDICO'))
 );
 
 create table VIAJEROS(
@@ -293,6 +330,7 @@ create table PAQUETE_CONTRATOS(
     id_paq_turist number(2) not null,
     id_agencia_viajes number(2) not null,
     fecha_aprob date default sysdate not null,
+    fecha_emision date default trunc(sysdate) not null,
     cost_total number(8,2) not null,
     nro_factura number(2) not null unique ,
     nro_reg_client number(2) not null,
@@ -391,15 +429,17 @@ where p.id = ca.id_paq_turist
 create or replace view VW_CONTRATOS_FACTURACION as select
     pc.nro_presupuesto,
     pc.nro_factura,
+    pc.fecha_emision,
     pc.fecha_aprob,
     pc.fecha_salida,
     a.nombre agencia,
     p.nombre paquete,
     ra.nro_cliente nro_cliente_agencia,
-    cl.nombre cliente,
+    cl.doc_identidad_rif,
+    cl.nombre || ' ' || nvl(cl.primer_apellido, '') cliente,
     asv.nombre || ' ' || asv.apellido asesor_asignado,
     pc.cost_total
-FROM PAQUETE_CONTRATOS pc,
+from PAQUETE_CONTRATOS pc,
      AGENCIAS_VIAJES a,
      PAQUETE_TURISTICO p,
      REG_AGENCIAS ra,
@@ -450,8 +490,24 @@ WHERE c.id = vv.id_ciudad
   AND pa.id = c.id_pais
 GROUP BY pa.nombre, c.nombre;
 
---Temas para aclarar con Onassis
---1.en PAQUETE_CONTRATOS Creo que deberia tener un UNIQUE para nro_factura y nro_reg_client.
---2.Proponer no ponerle a todos los atributos tipo fecha un default sysdate para que sean mas variado los inserts.
---3.Aclarar si PAISES y CIUDADES en su atributo nombre debe ser unico.
+--SEQUENCES
+
+--OPCIONAL
+--create sequence seq_reg_agencia
+--increment by 1
+--start with 1;
+--alter sequence seq_reg_agencia restart start with 1;
+
+--OPCIONAL
+--create sequence seq_reg_pasajero
+--increment by 1
+--start with 1;
+--alter sequence seq_reg_pasajero restart start with 1;
+
+create sequence seq_paq_contrato
+increment by 1
+start with 1;
+alter sequence seq_paq_contrato restart start with 1;
+
+
 
