@@ -262,16 +262,16 @@ INSERT INTO PAISES (id, nombre, region_tour, nacionalidad, continente) VALUES (s
 COMMIT;
 
 -- 14. CLIENTES (10 registros - ajustado a doc_identidad_rif y seq_clientes.nextval)
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Juan', 12345678, 'NATURAL', 'Pérez', 'Gómez');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'María', 23456789, 'NATURAL', 'González', 'Ruiz');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Pedro', 34567890, 'NATURAL', 'Rodríguez', 'López');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Ana', 45678901, 'NATURAL', 'Martínez', 'Fernández');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Luis', 56789012, 'NATURAL', 'Fernández', 'Sánchez');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Laura', 67890123, 'NATURAL', 'López', 'Ramírez');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Pedro', 78901234, 'NATURAL', 'Sánchez', 'Torres');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Sofía', 89012345, 'NATURAL', 'Ramírez', 'Flores');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Diego', 90123456, 'NATURAL', 'Torres', 'Pérez');
-INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, cliente, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Valentina', 11223344, 'NATURAL', 'Flores', 'Gómez');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Juan', 12345678, 'NATURAL', 'Pérez', 'Gómez');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'María', 23456789, 'NATURAL', 'González', 'Ruiz');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Pedro', 34567890, 'NATURAL', 'Rodríguez', 'López');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Ana', 45678901, 'NATURAL', 'Martínez', 'Fernández');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo, primer_apellido, segundo_apellido) VALUES (seq_clientes.nextval, 'Luis', 56789012, 'NATURAL', 'Fernández', 'Sánchez');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo) VALUES (seq_clientes.nextval, 'Inversiones El Ávila Express, C.A.', 78901234, 'JURIDICO');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo) VALUES (seq_clientes.nextval, 'Repuestos y Servicios Los Chaguaramos, S.R.L.', 89012345, 'JURIDICO');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo) VALUES (seq_clientes.nextval, 'TecnoSoluciones Caracas, F.P.', 90123456, 'JURIDICO');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo) VALUES (seq_clientes.nextval, 'Panadería y Pastelería La Castellana, C.A.', 67890123, 'JURIDICO');
+INSERT INTO CLIENTES (id_general, nombre, doc_identidad_rif, tipo) VALUES (seq_clientes.nextval, 'Asociación Civil Vecinos del Parque', 11223344, 'JURIDICO');
 COMMIT;
 
 -- 15. VIAJEROS (10 registros - usa seq_viajeros.nextval)
@@ -329,6 +329,8 @@ INSERT INTO ITINERARIOS (id_paq_turist, id_agen_viajes, id_ciudad, id_pais, secu
 INSERT INTO ITINERARIOS (id_paq_turist, id_agen_viajes, id_ciudad, id_pais, secuencia, estadia_dias) VALUES (6, 6, 5, 5, 1, 6);
 INSERT INTO ITINERARIOS (id_paq_turist, id_agen_viajes, id_ciudad, id_pais, secuencia, estadia_dias) VALUES (7, 7, 6, 6, 1, 10);
 INSERT INTO ITINERARIOS (id_paq_turist, id_agen_viajes, id_ciudad, id_pais, secuencia, estadia_dias) VALUES (8, 8, 7, 7, 1, 7);
+INSERT INTO ITINERARIOS (ID_PAQ_TURIST, ID_AGEN_VIAJES, ID_CIUDAD, ID_PAIS, SECUENCIA, ESTADIA_DIAS) VALUES (9, 9, 1, 1, 1, 10);
+INSERT INTO ITINERARIOS (ID_PAQ_TURIST, ID_AGEN_VIAJES, ID_CIUDAD, ID_PAIS, SECUENCIA, ESTADIA_DIAS) VALUES (10, 10, 8, 8, 1, 7);
 COMMIT;
 
 -- 19. REG_AGENCIAS (10 registros)
