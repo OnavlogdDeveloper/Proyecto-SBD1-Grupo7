@@ -166,6 +166,11 @@ create table DET_SERVICIOS (
   constraint chk_detserv_tipo  check (tipo_servicio in ('BOLETOS', 'ALQ_CARROS', 'ALOJAMIENTO')),
   constraint chk_detserv_com   check (comida is null or comida in ('S', 'N'))
 );
+
+--INDEXES
+
+create or replace INDEX idx_agases_ag_as on AGENCIAS_ASESORES (id_agencia_viajes, id_asesor_viajes);
+
 -- =============================================================================
 -- SECCIÓN 2: CRISTIAN TERÁN
 -- =============================================================================
@@ -191,7 +196,10 @@ create table CLIENTES(
     cliente varchar2(10) not null,
     primer_apellido varchar2(30),
     segundo_apellido varchar2(30),
-    constraint tipo_clte check(cliente in ('NATURAL', 'JURIDICO'))
+    constraint tipo_clte check(cliente in ('NATURAL', 'JURIDICO')),
+    constraint list_natural check(cliente = 'NATURAL' and primer_apellido is not null),
+    constraint list_juridico check(cliente = 'JURIDICO' and primer_apellido is null and segundo_apellido is null)
+
 );
 
 create table VIAJEROS(
@@ -265,7 +273,9 @@ create table ITINERARIOS(
     estadia_dias number(3) not null,
     constraint pk_itinerarios primary key (id_ciudad, id_pais, id_paq_turist, id_agen_viajes),
     constraint fk_turist_agen foreign key(id_paq_turist, id_agen_viajes) references PAQUETE_TURISTICO(id, id_agencia_viajes),
-    constraint fk_ciu_pais foreign key(id_ciudad, id_pais) references CIUDADES(id, id_pais)
+    constraint fk_ciu_pais foreign key(id_ciudad, id_pais) references CIUDADES(id, id_pais),
+    constraint chk_stadia_dias check (estadia_dias > 0),
+    constraint chk_secuencia check (secuencia >= 1)
 );
 
 create table REG_AGENCIAS(
@@ -297,7 +307,7 @@ create table PAQUETE_CONTRATOS(
     nro_factura number(2) not null unique ,
     nro_reg_client number(2) not null,
     id_asesor number(2),
-    fecha_salida date,
+    fecha_salida date not null,
     constraint pk_paq_contr primary key (nro_presupuesto,id_paq_turist,id_agencia_viajes),
     CONSTRAINT chk_paq_cost_total CHECK (cost_total > 0),
     constraint fk_paq_turist_agen_vj foreign key (id_paq_turist,id_agencia_viajes) references PAQUETE_TURISTICO(id,id_agencia_viajes)
