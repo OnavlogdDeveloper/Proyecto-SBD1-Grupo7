@@ -304,7 +304,6 @@ alter sequence seq_ciudades restart start with 1;
 create index idx_ciudades_pais on CIUDADES(id_pais);
 create index idx_pasaport_pais on PASAPORTES(id_pais);
 create index idx_pasaport_vjro on PASAPORTES(id_viajero);
-create index idx_detpas_vjro on DET_PASAJEROS (id_vjro);
 
 -- =============================================================================
 -- SECCIÓN 3: CRISTIAN TERÁN
@@ -325,7 +324,7 @@ create table ITINERARIOS(
     constraint fk_ciu_pais foreign key(id_ciudad, id_pais) references CIUDADES(id, id_pais),
     constraint chk_stadia_dias check (estadia_dias > 0),
     constraint chk_secuencia check (secuencia >= 1),
-    constraint unq_seq_itinerario unique (id_ciudad, id_agen_viajes, secuencia) --evita repeticion en las secuencias
+    constraint unq_seq_itinerario unique (id_paq_turist, id_agen_viajes, secuencia) --evita repeticion en las secuencias
 );
 
 create table REG_AGENCIAS(
@@ -388,6 +387,9 @@ create table VALORACION_VIAJES(
     constraint fk_pais_ciu foreign key (id_ciudad, id_pais)
     references CIUDADES(id, id_pais)
 );
+
+--INDEXES
+create index idx_detpas_vjro on DET_PASAJEROS (id_vjro);
 
 --POSIBLES VIEWS
 
