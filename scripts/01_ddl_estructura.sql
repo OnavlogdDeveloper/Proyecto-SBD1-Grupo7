@@ -169,7 +169,7 @@ create table DET_SERVICIOS (
 
 --INDEXES
 
-create or replace INDEX idx_agases_ag_as on AGENCIAS_ASESORES (id_agencia_viajes, id_asesor_viajes);
+create index idx_agases_ag_as on AGENCIAS_ASESORES (id_agencia_viajes, id_asesor_viajes);
 
 -- =============================================================================
 -- SECCIÓN 2: CRISTIAN TERÁN
@@ -197,8 +197,10 @@ create table CLIENTES(
     primer_apellido varchar2(30),
     segundo_apellido varchar2(30),
     constraint tipo_clte check(cliente in ('NATURAL', 'JURIDICO')),
-    constraint list_natural check(cliente = 'NATURAL' and primer_apellido is not null),
-    constraint list_juridico check(cliente = 'JURIDICO' and primer_apellido is null and segundo_apellido is null)
+    constraint chk_clte_apellidos check (
+      (cliente = 'NATURAL' and primer_apellido is not null) or
+      (cliente = 'JURIDICO' and primer_apellido is null and segundo_apellido is null)
+    )
 
 );
 
