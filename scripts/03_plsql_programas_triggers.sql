@@ -57,7 +57,7 @@ create or replace procedure sp_ri11_registrar_itinerario (
         end if;
 
         INSERT INTO ITINERARIOS(id_paq_turist, id_agen_viajes, id_ciudad, id_pais, secuencia, estadia_dias)
-        VALUES                 (p_id_paq_turist, p_id_agencia_viajes, p_id_ciudad, p_id_pais, p_secuencia, p_secuencia);
+        VALUES                 (p_id_paq_turist, p_id_agencia_viajes, p_id_ciudad, p_id_pais, p_secuencia, p_estadia_dias);
     end;
 /
 
