@@ -171,39 +171,32 @@ create table DET_SERVICIOS (
 create sequence seq_agen_viajes
 increment by 1
 start with 1;
-alter sequence seq_agen_viajes restart start with 1;
 
 create sequence seq_provedores
 increment by 1
 start with 1;
-alter sequence seq_provedores restart start with 1;
 
 create sequence seq_asesor_viajes
 increment by 1
 start with 1;
-alter sequence seq_asesor_viajes restart start with 1;
 
 create sequence seq_area_interes
 increment by 1
 start with 1;
-alter sequence seq_area_interes restart start with 1;
 
 create sequence seq_paq_turist
 increment by 1
 start with 1;
-alter sequence seq_paq_turist restart start with 1;
 
 create sequence seq_espe_detalle
 increment by 1
 start with 1;
-alter sequence seq_espe_detalle restart start with 1;
 
 create sequence seq_det_servicios
 increment by 1
 start with 1;
-alter sequence seq_det_servicios restart start with 1;
---INDEXES
 
+--INDEXES
 create index idx_agases_ag_as on AGENCIAS_ASESORES (id_agencia_viajes, id_asesor_viajes);
 
 -- =============================================================================
@@ -283,22 +276,18 @@ create table PASAPORTES(
 create sequence seq_paises
 increment by 1
 start with 1;
-alter sequence seq_paises restart start with 1;
 
 create sequence seq_clientes
 increment by 1
 start with 1;
-alter sequence seq_clientes restart start with 1;
 
 create sequence seq_viajeros
 increment by 1
 start with 1;
-alter sequence seq_viajeros restart start with 1;
 
 create sequence seq_ciudades
 increment by 1
 start with 1;
-alter sequence seq_ciudades restart start with 1;
 
 --INDEX
 create index idx_ciudades_pais on CIUDADES(id_pais);
@@ -564,7 +553,6 @@ ORDER BY ROUND(AVG(vv.valor), 2) DESC;
 create sequence seq_paq_contrato
 increment by 1
 start with 1;
-alter sequence seq_paq_contrato restart start with 1;
 
 
 

@@ -244,5 +244,36 @@ alter sequence seq_ciudades      restart start with 1;
 alter sequence seq_paq_contrato  restart start with 1;
 
 -- Secuencias opcionales (descomentar solo si fueron creadas en el esquema)
--- alter sequence seq_reg_agencia  restart start with 1;
+-- alter sequence seq_reg_agencia restart start with 1;
 -- alter sequence seq_reg_pasajero restart start with 1;
+
+--DROP CASCADE
+drop table DET_PASAJEROS cascade constraints;
+drop table VALORACION_VIAJES cascade constraints;
+
+-- Nivel 2: Tablas intermedias (dependen de Nivel 1 y/o Nivel 0)
+drop table ESPECIALIZACION_DETALLE cascade constraints;
+drop table CALENDARIO_ANUAL cascade constraints;
+drop table HIST_PRECIOS cascade constraints;
+drop table DET_SERVICIOS cascade constraints;
+drop table ITINERARIOS cascade constraints;
+drop table PAQUETE_CONTRATOS cascade constraints;
+
+-- Nivel 1: Tablas dependientes de Nivel 0
+drop table SOCIOS_NEGOCIO cascade constraints;
+drop table AGENCIAS_PROVEEDORES cascade constraints;
+drop table AGENCIAS_ASESORES cascade constraints;
+drop table PAQUETE_TURISTICO cascade constraints;
+drop table CIUDADES cascade constraints;
+drop table PASAPORTES cascade constraints;
+drop table REG_AGENCIAS cascade constraints;
+drop table REG_PASAJEROS cascade constraints;
+
+-- Nivel 0: Tablas raíz / maestras (sin claves foráneas salientes)
+drop table AGENCIAS_VIAJES cascade constraints;
+drop table PROVEEDORES cascade constraints;
+drop table ASESOR_VIAJES cascade constraints;
+drop table AREAS_INTERES cascade constraints;
+drop table PAISES cascade constraints;
+drop table CLIENTES cascade constraints;
+drop table VIAJEROS cascade constraints;
