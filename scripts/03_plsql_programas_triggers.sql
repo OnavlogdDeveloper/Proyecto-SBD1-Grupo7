@@ -14,6 +14,14 @@
 -- [Registrar aquí los bloques PL/SQL (CREATE OR REPLACE TRIGGER / PROCEDURE /
 --  FUNCTION) correspondientes a Onassis Torrealba]
 
+-- RI-11: Los ITINERARIOS de cada ciudad en un paquete no pueden sumar una cantidad de tiempo
+--        mayor a la cantidad de horas totales de un PAQUETE_TURISTICO ni tampoco pueden ser 0 o null
+
+-- =============================================================================
+-- SECCION 1.1: PROCEDURES
+-- =============================================================================
+
+--PARA INSERTAR REGISTROS EN ITINERARIOS SE UTILIZA ESTA FUNCION
 create or replace procedure sp_ri11_registrar_itinerario (
     p_id_paq_turist in ITINERARIOS.ID_PAQ_TURIST%type,
     p_id_agencia_viajes in ITINERARIOS.ID_AGEN_VIAJES%type,
@@ -61,6 +69,126 @@ create or replace procedure sp_ri11_registrar_itinerario (
     end;
 /
 
+-- RI-13 (CLIENTE Y ASESOR): El asesor asignado a un cliente (si aplica) debe estar activo en
+--        AGENCIAS_ASESORES para la agencia propietaria del PAQUETE_TURISTICO en fecha_emision;
+--        y el cliente registrado debe existir y pertenecer a la misma agencia en REG_AGENCIAS.
+--        Implementado mediante PROCEDIMIENTOS ALMACENADOS (sin triggers DML sobre tablas de
+--        Entrada (E) ni Salida (S), siendo PAQUETE_CONTRATOS una tabla de Salida (S)).
+
+create or replace procedure sp_ri13_val_contrato_agencia (
+    p_id_agencia_viajes in PAQUETE_CONTRATOS.ID_AGENCIA_VIAJES%type,
+    p_nro_reg_client    in PAQUETE_CONTRATOS.NRO_REG_CLIENT%type,
+    p_id_asesor         in PAQUETE_CONTRATOS.ID_ASESOR%type default null,
+    p_fecha_emision     in PAQUETE_CONTRATOS.FECHA_EMISION%type default trunc(sysdate)
+) as
+    v_cliente_valido number(1);
+    v_asesor_valido  number(1);
+    v_fecha_ref      date := trunc(nvl(p_fecha_emision, sysdate));
+begin
+    -- 1. RI-13 (Cliente): validar existencia y pertenencia en REG_AGENCIAS (INDEX UNIQUE SCAN por nro_cliente)
+    select count(*)
+    into   v_cliente_valido
+    from   REG_AGENCIAS
+    where  nro_cliente    = p_nro_reg_client
+    and    id_agen_viajes = p_id_agencia_viajes;
+
+    if v_cliente_valido = 0 then
+        raise_application_error(
+            -20004,
+            'RI-13: El registro de cliente (' || p_nro_reg_client ||
+            ') no existe o no pertenece a la agencia ' || p_id_agencia_viajes || '.'
+        );
+    end if;
+
+    -- 2. RI-13 (Asesor): validar pertenencia y vigencia en AGENCIAS_ASESORES (aprovecha idx_agases_ag_as)
+    -- Solo se ejecuta si hay asesor asignado (costo cero cuando p_id_asesor IS NULL)
+    if p_id_asesor is not null then
+        select count(*)
+        into   v_asesor_valido
+        from   AGENCIAS_ASESORES
+        where  id_agencia_viajes = p_id_agencia_viajes
+        and    id_asesor_viajes  = p_id_asesor
+        and    fecha_inicio     <= v_fecha_ref
+        and    (fecha_fin is null or fecha_fin >= v_fecha_ref)
+        and    rownum = 1;
+
+        if v_asesor_valido = 0 then
+            raise_application_error(
+                -20005,
+                'RI-13: El asesor (' || p_id_asesor || ') no pertenece o no esta vigente en la agencia ' ||
+                p_id_agencia_viajes || ' para la fecha de emision.'
+            );
+        end if;
+    end if;
+end;
+/
+
+-- PARA INSERTAR REGISTROS EN PAQUETE_CONTRATOS SE UTILIZA ESTE PROCEDIMIENTO
+-- (Garantiza RI-13 sin trigger DML sobre tabla de Salida (S); preparado para integrar RI-01 de Lista A)
+create or replace procedure sp_registrar_paquete_contrato (
+    p_id_paq_turist     in PAQUETE_CONTRATOS.ID_PAQ_TURIST%type,
+    p_id_agencia_viajes in PAQUETE_CONTRATOS.ID_AGENCIA_VIAJES%type,
+    p_cost_total        in PAQUETE_CONTRATOS.COST_TOTAL%type,
+    p_nro_factura       in PAQUETE_CONTRATOS.NRO_FACTURA%type,
+    p_nro_reg_client    in PAQUETE_CONTRATOS.NRO_REG_CLIENT%type,
+    p_fecha_salida      in PAQUETE_CONTRATOS.FECHA_SALIDA%type,
+    p_id_asesor         in PAQUETE_CONTRATOS.ID_ASESOR%type default null,
+    p_fecha_emision     in PAQUETE_CONTRATOS.FECHA_EMISION%type default trunc(sysdate),
+    p_fecha_aprob       in PAQUETE_CONTRATOS.FECHA_APROB%type default trunc(sysdate),
+    p_nro_presupuesto   in PAQUETE_CONTRATOS.NRO_PRESUPUESTO%type default null
+) as
+    v_nro_presupuesto PAQUETE_CONTRATOS.NRO_PRESUPUESTO%type;
+    v_fecha_emision   PAQUETE_CONTRATOS.FECHA_EMISION%type := trunc(nvl(p_fecha_emision, sysdate));
+    v_fecha_aprob     PAQUETE_CONTRATOS.FECHA_APROB%type   := trunc(nvl(p_fecha_aprob, sysdate));
+begin
+    -- Validacion RI-13 (Cliente y Asesor en la agencia del paquete)
+    sp_ri13_val_contrato_agencia(
+        p_id_agencia_viajes => p_id_agencia_viajes,
+        p_nro_reg_client    => p_nro_reg_client,
+        p_id_asesor         => p_id_asesor,
+        p_fecha_emision     => v_fecha_emision
+    );
+
+    -- [INTEGRACION LISTA A - RI-01]: Descomentar al integrar sp_ri01_val_salida_contrato (Cristian Teran)
+    -- sp_ri01_val_salida_contrato(
+    --     p_id_paq_turist     => p_id_paq_turist,
+    --     p_id_agencia_viajes => p_id_agencia_viajes,
+    --     p_fecha_salida      => p_fecha_salida
+    -- );
+
+    if p_nro_presupuesto is null then
+        v_nro_presupuesto := seq_paq_contrato.nextval;
+    else
+        v_nro_presupuesto := p_nro_presupuesto;
+    end if;
+
+    insert into PAQUETE_CONTRATOS (
+        nro_presupuesto,
+        id_paq_turist,
+        id_agencia_viajes,
+        fecha_aprob,
+        fecha_emision,
+        cost_total,
+        nro_factura,
+        nro_reg_client,
+        id_asesor,
+        fecha_salida
+    ) values (
+        v_nro_presupuesto,
+        p_id_paq_turist,
+        p_id_agencia_viajes,
+        v_fecha_aprob,
+        v_fecha_emision,
+        p_cost_total,
+        p_nro_factura,
+        p_nro_reg_client,
+        p_id_asesor,
+        p_fecha_salida
+    );
+end;
+/
+
+-- Nota: No se implementan triggers DML sobre tablas de Entrada (E) ni Salida (S).
 
 -- =============================================================================
 -- SECCIÓN 2: CRISTIAN TERÁN
