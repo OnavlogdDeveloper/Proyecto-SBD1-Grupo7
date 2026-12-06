@@ -295,7 +295,7 @@ begin
         and c.id_pais = pa.id
         and it.id_paq_turist = p_id_paq_turist
         and it.id_agen_viajes = p_id_agencia_viajes
-        and (pa.continente = 'eu' or pa.region_tour = 'eur');
+        and (pa.continente = 'EU' or pa.region_tour = 'EUR');
 
     -- 2. evaluar si aplica la conversion
     if v_es_europa > 0 then
@@ -327,24 +327,23 @@ create or replace procedure sp_ri09_registrar_precio (
 is
     v_solapamiento number;
 begin
-    -- 1. validar que el costo sea mayor a 0 (aunque el check de la tabla ya lo hace, es buena practica)
     if p_costo_dia <= 0 then
         p_resultado := 'error: el costo base por dia debe ser mayor a 0.';
         return;
     end if;
 
-    -- 2. validar que la fecha de fin (si se ingresa) sea mayor a la fecha de inicio
     if p_fecha_fin is not null and p_fecha_fin <= p_fecha_inicio then
         p_resultado := 'error: la fecha de fin debe ser mayor a la fecha de inicio.';
         return;
     end if;
 
-    -- 3. validar que el nuevo intervalo NO se solape con periodos existentes
+    -- 3. validar que el nuevo intervalo NO se solape con periodos existentes (EXCLUYENDO LA TARIFA ACTIVA)
     select count(*)
       into v_solapamiento
       from hist_precios hp
      where hp.id_paq_turist = p_id_paq_turist
        and hp.id_agencia_viajes = p_id_agencia_viajes
+       and hp.fecha_fin is not null 
        and (p_fecha_inicio <= nvl(hp.fecha_fin, to_date('31-12-9999', 'dd-mm-yyyy')))
        and (nvl(p_fecha_fin, to_date('31-12-9999', 'dd-mm-yyyy')) >= hp.fecha_inicio);
 
@@ -364,12 +363,8 @@ begin
     insert into hist_precios (
         fecha_inicio, id_paq_turist, id_agencia_viajes, fecha_fin, cost_base_dia
     ) values (
-        p_fecha_inicio,
-              p_id_paq_turist,
-              p_id_agencia_viajes,
-              p_fecha_fin,
-              p_costo_dia
-        );
+        p_fecha_inicio, p_id_paq_turist, p_id_agencia_viajes, p_fecha_fin, p_costo_dia
+    );
 
     p_resultado := 'ok: tarifa registrada y tarifa anterior cerrada correctamente.';
 
