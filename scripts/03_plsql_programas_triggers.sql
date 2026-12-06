@@ -188,6 +188,88 @@ begin
 end;
 /
 
+-- RI-17: Un mismo viajero (id_vjro) no puede estar registrado simultaneamente en dos o mas
+--        contratos cuyas ventanas de viaje [fecha_salida, fecha_salida + duracion_total_dias]
+--        se superpongan total o parcialmente en el tiempo.
+--        Implementado mediante PROCEDIMIENTO ALMACENADO (sin trigger DML sobre tabla de
+--        Salida (S) DET_PASAJEROS, evitando ORA-04091 y aprovechando el indice idx_detpas_vjro).
+-- PARA INSERTAR REGISTROS EN DET_PASAJEROS SE UTILIZA ESTE PROCEDIMIENTO
+create or replace procedure sp_ri17_registrar_pasajero (
+    p_id_vjro        in DET_PASAJEROS.ID_VJRO%type,
+    p_id_pqte_contr  in DET_PASAJEROS.ID_PQTE_CONTR%type,
+    p_id_pqte_turist in DET_PASAJEROS.ID_PQTE_TURIST%type,
+    p_id_agen_vje    in DET_PASAJEROS.ID_AGEN_VJE%type
+) as
+    v_fecha_inicio date;
+    v_fecha_fin    date;
+    v_solapamiento number(1);
+begin
+    -- 1. Obtener ventana de viaje [fecha_salida, fecha_salida + duracion_total_dias] del contrato destino
+    begin
+        select trunc(pc.fecha_salida),
+               trunc(pc.fecha_salida) + pt.duracion_total_dias
+        into   v_fecha_inicio,
+               v_fecha_fin
+        from   PAQUETE_CONTRATOS pc
+        join   PAQUETE_TURISTICO pt
+            on pt.id                = pc.id_paq_turist
+           and pt.id_agencia_viajes = pc.id_agencia_viajes
+        where  pc.nro_presupuesto   = p_id_pqte_contr
+        and    pc.id_paq_turist     = p_id_pqte_turist
+        and    pc.id_agencia_viajes = p_id_agen_vje;
+    exception when no_data_found then
+        raise_application_error(
+            -20006,
+            'RI-17: El paquete contrato (' || p_id_pqte_contr || ', paquete ' ||
+            p_id_pqte_turist || ', agencia ' || p_id_agen_vje || ') no existe.'
+        );
+    end;
+
+    -- 2. Verificar que el viajero no tenga otro contrato con ventana superpuesta
+    -- Aprovecha el indice idx_detpas_vjro sobre DET_PASAJEROS(id_vjro) y corta en la primera coincidencia (ROWNUM = 1)
+    select count(*)
+    into   v_solapamiento
+    from   DET_PASAJEROS dp
+    join   PAQUETE_CONTRATOS pc
+        on pc.nro_presupuesto   = dp.id_pqte_contr
+       and pc.id_paq_turist     = dp.id_pqte_turist
+       and pc.id_agencia_viajes = dp.id_agen_vje
+    join   PAQUETE_TURISTICO pt
+        on pt.id                = pc.id_paq_turist
+       and pt.id_agencia_viajes = pc.id_agencia_viajes
+    where  dp.id_vjro = p_id_vjro
+    and    not (
+               dp.id_pqte_contr  = p_id_pqte_contr
+           and dp.id_pqte_turist = p_id_pqte_turist
+           and dp.id_agen_vje    = p_id_agen_vje
+           )
+    and    trunc(pc.fecha_salida) <= v_fecha_fin
+    and    (trunc(pc.fecha_salida) + pt.duracion_total_dias) >= v_fecha_inicio
+    and    rownum = 1;
+
+    if v_solapamiento > 0 then
+        raise_application_error(
+            -20007,
+            'RI-17: El viajero (' || p_id_vjro || ') ya posee otro contrato que se solapa con la ventana de viaje (' ||
+            to_char(v_fecha_inicio, 'DD/MM/YYYY') || ' al ' || to_char(v_fecha_fin, 'DD/MM/YYYY') || ').'
+        );
+    end if;
+
+    -- 3. Insertar el pasajero en DET_PASAJEROS
+    insert into DET_PASAJEROS (
+        id_vjro,
+        id_pqte_contr,
+        id_pqte_turist,
+        id_agen_vje
+    ) values (
+        p_id_vjro,
+        p_id_pqte_contr,
+        p_id_pqte_turist,
+        p_id_agen_vje
+    );
+end;
+/
+
 -- Nota: No se implementan triggers DML sobre tablas de Entrada (E) ni Salida (S).
 
 -- =============================================================================
