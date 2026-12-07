@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plantilla Maestra de Estilos Oficial — SBD1 Grupo 7 (Paleta Reportes_BD_2: #1A343D, #305F72, #6399A5, #AFD1D8, #91948C, #EEF6F8) -->
+<jasperTemplate xmlns="http://jasperreports.sourceforge.net/jasperreports/template"
+                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/template http://jasperreports.sourceforge.net/xsd/jaspertemplate.xsd">
+
+	<!-- Base tipográfica obligatoria con soporte nativo PDF para tildes, ñ y € -->
+	<style name="Style_Base" isDefault="true" forecolor="#1A343D" fontName="DejaVu Sans" fontSize="8.5" vTextAlign="Middle"/>
+
+	<!-- 1. Primario Oscuro (#1A343D): Banner Title, encabezados de tabla y Total General -->
+	<style name="Style_HeaderBg" style="Style_Base" mode="Opaque" backcolor="#1A343D" forecolor="#FFFFFF" fontSize="9" isBold="true">
+		<box topPadding="4" leftPadding="5" bottomPadding="4" rightPadding="5"/>
+	</style>
+
+	<style name="Style_BannerKicker" style="Style_Base" forecolor="#AFD1D8" fontSize="7.5" isBold="true"/>
+	<style name="Style_BannerTitle" style="Style_Base" forecolor="#FFFFFF" fontSize="16" isBold="true"/>
+	<style name="Style_BannerSubtitle" style="Style_Base" forecolor="#AFD1D8" fontSize="9.5"/>
+
+	<!-- 2. Secundario Marino (#305F72): Group Headers, títulos de sección y badges ACTIVO -->
+	<style name="Style_GroupHeader" style="Style_Base" mode="Opaque" backcolor="#305F72" forecolor="#FFFFFF" fontSize="10" isBold="true">
+		<box topPadding="4" leftPadding="6" bottomPadding="4" rightPadding="6"/>
+	</style>
+
+	<style name="Style_SectionTitle" style="Style_Base" forecolor="#305F72" fontSize="10" isBold="true"/>
+
+	<!-- 3. Acento Turquesa (#6399A5): Badges medios, acentos y recuadros destacados -->
+	<style name="Style_Accent" style="Style_Base" mode="Opaque" backcolor="#6399A5" forecolor="#FFFFFF" fontSize="8.5" isBold="true" hTextAlign="Center">
+		<box topPadding="2" leftPadding="5" bottomPadding="2" rightPadding="5"/>
+	</style>
+
+	<!-- 4. Celeste Glaciar (#AFD1D8): Subtotales de grupo y filas resumen intermedias -->
+	<style name="Style_SubtotalBg" style="Style_Base" mode="Opaque" backcolor="#AFD1D8" forecolor="#1A343D" fontSize="9" isBold="true">
+		<box topPadding="4" leftPadding="5" bottomPadding="4" rightPadding="5">
+			<topPen lineWidth="0.5" lineColor="#6399A5"/>
+			<bottomPen lineWidth="0.75" lineColor="#305F72"/>
+		</box>
+	</style>
+
+	<!-- Total General en Summary -->
+	<style name="Style_TotalGeneral" style="Style_Base" mode="Opaque" backcolor="#1A343D" forecolor="#FFFFFF" fontSize="9" isBold="true">
+		<box topPadding="5" leftPadding="5" bottomPadding="5" rightPadding="5"/>
+	</style>
+
+	<!-- 5. Gris Piedra (#91948C): Metadatos, Page Footer y badges HISTÓRICO/CERRADA -->
+	<style name="Style_MutedMeta" style="Style_Base" forecolor="#5E6663" fontSize="8"/>
+	<style name="Style_BadgeMuted" style="Style_Base" mode="Opaque" backcolor="#91948C" forecolor="#FFFFFF" fontSize="7.5" isBold="true" hTextAlign="Center">
+		<box topPadding="2" leftPadding="5" bottomPadding="2" rightPadding="5"/>
+	</style>
+
+	<!-- 6. Tinte Zebra (#EEF6F8): Filas alternas Detail, barra Page Header y tarjetas KPI -->
+	<style name="Style_ZebraRow" style="Style_Base" mode="Opaque" backcolor="#EEF6F8" forecolor="#1A343D" fontSize="8.5">
+		<box topPadding="4" leftPadding="5" bottomPadding="4" rightPadding="5">
+			<bottomPen lineWidth="0.5" lineColor="#DCE6E9"/>
+		</box>
+	</style>
+
+	<style name="Style_Detail" style="Style_Base" mode="Opaque" backcolor="#FFFFFF" forecolor="#1A343D" fontSize="8.5">
+		<box topPadding="4" leftPadding="5" bottomPadding="4" rightPadding="5">
+			<bottomPen lineWidth="0.5" lineColor="#DCE6E9"/>
+		</box>
+	</style>
+
+	<style name="Style_ParamBar" style="Style_Base" mode="Opaque" backcolor="#EEF6F8" forecolor="#1A343D" fontSize="8">
+		<box topPadding="3" leftPadding="8" bottomPadding="3" rightPadding="8">
+			<pen lineWidth="0.75" lineColor="#AFD1D8"/>
+		</box>
+	</style>
+
+	<style name="Style_KpiCard" style="Style_Base" mode="Opaque" backcolor="#EEF6F8" forecolor="#1A343D" fontSize="8.5">
+		<box topPadding="5" leftPadding="8" bottomPadding="5" rightPadding="8">
+			<topPen lineWidth="0.5" lineColor="#AFD1D8"/>
+			<leftPen lineWidth="3.0" lineColor="#305F72"/>
+			<bottomPen lineWidth="0.5" lineColor="#AFD1D8"/>
+			<rightPen lineWidth="0.5" lineColor="#AFD1D8"/>
+		</box>
+	</style>
+
+	<style name="Style_NoDataBox" style="Style_Base" mode="Opaque" backcolor="#EEF6F8" forecolor="#305F72" fontSize="10" isBold="true" hTextAlign="Center">
+		<box topPadding="12" leftPadding="12" bottomPadding="12" rightPadding="12">
+			<pen lineWidth="1.0" lineColor="#6399A5"/>
+		</box>
+	</style>
+
+</jasperTemplate>

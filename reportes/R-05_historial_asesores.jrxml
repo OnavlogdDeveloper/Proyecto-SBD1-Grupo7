@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 9.0.3.final using JasperReports Library version 6.21.6-ef58807af469abb082e2f734b1e78a3c47daad18  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-05_historial_asesores" pageWidth="792" pageHeight="612" orientation="Landscape" whenNoDataType="NoDataSection" columnWidth="720" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80050001-1111-4000-8000-000000000001">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<style name="Style_Detail_Zebra" style="Style_Detail">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{grp_estado_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+	<style name="Style_Detail_FechaFin" style="Style_Detail_Zebra">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$F{FECHA_FIN} == null]]></conditionExpression>
+			<style forecolor="#305F72" isItalic="true"/>
+		</conditionalStyle>
+	</style>
+	<style name="Style_Badge_Vigencia" style="Style_Base" mode="Opaque" forecolor="#FFFFFF" backcolor="#305F72" hTextAlign="Center" fontSize="7.5" isBold="true">
+		<box topPadding="2" leftPadding="5" bottomPadding="2" rightPadding="5"/>
+		<conditionalStyle>
+			<conditionExpression><![CDATA["HISTÓRICO".equals($F{ESTADO_VIGENCIA})]]></conditionExpression>
+			<style mode="Opaque" forecolor="#FFFFFF" backcolor="#91948C"/>
+		</conditionalStyle>
+	</style>
+	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas)]]></parameterDescription>
+		<defaultValueExpression><![CDATA["Caribe Total"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_ESTADO" class="java.lang.String">
+		<parameterDescription><![CDATA[Estado de vigencia: ACTIVO, HISTORICO o TODOS / vacío (opcional)]]></parameterDescription>
+	</parameter>
+	<parameter name="P_FECHA_DESDE" class="java.util.Date">
+		<parameterDescription><![CDATA[Fecha de inicio de vinculación desde (opcional)]]></parameterDescription>
+	</parameter>
+	<parameter name="P_FECHA_HASTA" class="java.util.Date">
+		<parameterDescription><![CDATA[Fecha de inicio de vinculación hasta (opcional)]]></parameterDescription>
+	</parameter>
+	<queryString language="SQL">
+		<![CDATA[SELECT
+    t.id_agencia,
+    t.agencia,
+    t.web_agencia,
+    t.id_asesor,
+    t.doc_identidad,
+    t.nombre_asesor,
+    t.especializaciones,
+    t.fecha_inicio,
+    t.fecha_fin,
+    t.estado_vigencia,
+    t.orden_estado,
+    t.contratos_atendidos,
+    CASE WHEN t.estado_vigencia = 'ACTIVO' THEN 1 ELSE 0 END AS es_activo,
+    CASE WHEN t.estado_vigencia = 'HISTÓRICO' THEN 1 ELSE 0 END AS es_historico
+FROM (
+    SELECT
+        a.id AS id_agencia,
+        a.nombre AS agencia,
+        a.pagina_web AS web_agencia,
+        asv.id AS id_asesor,
+        TO_CHAR(asv.doc_identidad) AS doc_identidad,
+        TRIM(asv.nombre || ' ' || asv.apellido) AS nombre_asesor,
+        NVL((SELECT LISTAGG(DISTINCT ai.nombre, ', ') WITHIN GROUP (ORDER BY ai.nombre)
+             FROM ESPECIALIZACION_DETALLE ed
+             JOIN AREAS_INTERES ai ON ai.id = ed.id_especializacion
+             WHERE ed.id_asesor_viajes = asv.id
+               AND ed.id_agencia_viajes = a.id), 'Sin especialización registrada') AS especializaciones,
+        aa.fecha_inicio,
+        aa.fecha_fin,
+        CASE WHEN aa.fecha_fin IS NULL OR TRUNC(aa.fecha_fin) >= TRUNC(SYSDATE) THEN 'ACTIVO' ELSE 'HISTÓRICO' END AS estado_vigencia,
+        CASE WHEN aa.fecha_fin IS NULL OR TRUNC(aa.fecha_fin) >= TRUNC(SYSDATE) THEN 1 ELSE 2 END AS orden_estado,
+        (SELECT COUNT(DISTINCT pc.nro_presupuesto)
+         FROM PAQUETE_CONTRATOS pc
+         WHERE pc.id_asesor = asv.id
+           AND pc.id_agencia_viajes = a.id) AS contratos_atendidos
+    FROM AGENCIAS_VIAJES a
+    JOIN AGENCIAS_ASESORES aa
+      ON aa.id_agencia_viajes = a.id
+    JOIN ASESOR_VIAJES asv
+      ON asv.id = aa.id_asesor_viajes
+    WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) = '' OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+      AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(aa.fecha_inicio) >= TRUNC($P{P_FECHA_DESDE}))
+      AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(aa.fecha_inicio) <= TRUNC($P{P_FECHA_HASTA}))
+) t
+WHERE (
+    $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) = '' OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
+    OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND t.estado_vigencia = 'ACTIVO')
+    OR (UPPER(TRIM($P{P_ESTADO})) IN ('HISTORICO', 'HISTÓRICO', 'HISTORICOS', 'HISTÓRICOS') AND t.estado_vigencia = 'HISTÓRICO')
+)
+ORDER BY t.agencia, t.id_agencia, t.orden_estado, t.fecha_inicio DESC, t.nombre_asesor]]>
+	</queryString>
+	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
+	<field name="AGENCIA" class="java.lang.String"/>
+	<field name="WEB_AGENCIA" class="java.lang.String"/>
+	<field name="ID_ASESOR" class="java.math.BigDecimal"/>
+	<field name="DOC_IDENTIDAD" class="java.lang.String"/>
+	<field name="NOMBRE_ASESOR" class="java.lang.String"/>
+	<field name="ESPECIALIZACIONES" class="java.lang.String"/>
+	<field name="FECHA_INICIO" class="java.util.Date"/>
+	<field name="FECHA_FIN" class="java.util.Date"/>
+	<field name="ESTADO_VIGENCIA" class="java.lang.String"/>
+	<field name="ORDEN_ESTADO" class="java.math.BigDecimal"/>
+	<field name="CONTRATOS_ATENDIDOS" class="java.math.BigDecimal"/>
+	<field name="ES_ACTIVO" class="java.lang.Integer"/>
+	<field name="ES_HISTORICO" class="java.lang.Integer"/>
+	<variable name="GRP_ACTIVOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
+		<variableExpression><![CDATA[$F{ES_ACTIVO}]]></variableExpression>
+	</variable>
+	<variable name="GRP_HISTORICOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
+		<variableExpression><![CDATA[$F{ES_HISTORICO}]]></variableExpression>
+	</variable>
+	<variable name="GRP_CONTRATOS_AG" class="java.math.BigDecimal" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
+		<variableExpression><![CDATA[$F{CONTRATOS_ATENDIDOS}]]></variableExpression>
+	</variable>
+	<variable name="GRP_CONTRATOS_EST" class="java.math.BigDecimal" resetType="Group" resetGroup="grp_estado" calculation="Sum">
+		<variableExpression><![CDATA[$F{CONTRATOS_ATENDIDOS}]]></variableExpression>
+	</variable>
+	<group name="grp_agencia" isStartNewPage="true" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA}]]></groupExpression>
+		<groupHeader>
+			<band height="64" splitType="Stretch">
+				<!-- Tarjeta de Agencia -->
+				<frame>
+					<reportElement mode="Opaque" x="0" y="0" width="346" height="56" backcolor="#EEF6F8" uuid="80050101-1111-4000-8000-000000000101"/>
+					<box>
+						<topPen lineWidth="0.75" lineColor="#AFD1D8"/>
+						<leftPen lineWidth="3.0" lineColor="#1A343D"/>
+						<bottomPen lineWidth="0.75" lineColor="#AFD1D8"/>
+						<rightPen lineWidth="0.75" lineColor="#AFD1D8"/>
+					</box>
+					<staticText>
+						<reportElement x="8" y="6" width="330" height="10" forecolor="#5E6663" uuid="80050102-1111-4000-8000-000000000102"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="7" isBold="true"/>
+						</textElement>
+						<text><![CDATA[AGENCIA DE VIAJES CONSULTADA]]></text>
+					</staticText>
+					<textField textAdjust="StretchHeight">
+						<reportElement x="8" y="18" width="330" height="17" forecolor="#1A343D" uuid="80050103-1111-4000-8000-000000000103"/>
+						<textElement verticalAlignment="Middle">
+							<font fontName="DejaVu Sans" size="11" isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$F{AGENCIA}]]></textFieldExpression>
+					</textField>
+					<textField>
+						<reportElement x="8" y="38" width="330" height="13" forecolor="#305F72" uuid="80050104-1111-4000-8000-000000000104"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="8"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$F{WEB_AGENCIA}]]></textFieldExpression>
+					</textField>
+				</frame>
+				<!-- 3 Tarjetas KPI -->
+				<frame>
+					<reportElement mode="Opaque" x="354" y="0" width="116" height="56" backcolor="#305F72" uuid="80050105-1111-4000-8000-000000000105"/>
+					<box topPadding="5" leftPadding="8" bottomPadding="5" rightPadding="8"/>
+					<staticText>
+						<reportElement x="0" y="2" width="100" height="12" forecolor="#AFD1D8" uuid="80050106-1111-4000-8000-000000000106"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="6.8" isBold="true"/>
+						</textElement>
+						<text><![CDATA[ASESORES ACTIVOS]]></text>
+					</staticText>
+					<textField evaluationTime="Group" evaluationGroup="grp_agencia">
+						<reportElement x="0" y="18" width="100" height="24" forecolor="#FFFFFF" uuid="80050107-1111-4000-8000-000000000107"/>
+						<textElement verticalAlignment="Middle">
+							<font fontName="DejaVu Sans" size="15" isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$V{GRP_ACTIVOS} == null ? 0 : $V{GRP_ACTIVOS}]]></textFieldExpression>
+					</textField>
+				</frame>
+				<frame>
+					<reportElement style="Style_KpiCard" x="478" y="0" width="116" height="56" uuid="80050108-1111-4000-8000-000000000108"/>
+					<staticText>
+						<reportElement x="0" y="2" width="100" height="12" forecolor="#5E6663" uuid="80050109-1111-4000-8000-000000000109"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="6.8" isBold="true"/>
+						</textElement>
+						<text><![CDATA[ASESORES HISTÓRICOS]]></text>
+					</staticText>
+					<textField evaluationTime="Group" evaluationGroup="grp_agencia">
+						<reportElement x="0" y="18" width="100" height="24" forecolor="#1A343D" uuid="80050110-1111-4000-8000-000000000110"/>
+						<textElement verticalAlignment="Middle">
+							<font fontName="DejaVu Sans" size="15" isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$V{GRP_HISTORICOS} == null ? 0 : $V{GRP_HISTORICOS}]]></textFieldExpression>
+					</textField>
+				</frame>
+				<frame>
+					<reportElement mode="Opaque" x="602" y="0" width="118" height="56" backcolor="#1A343D" uuid="80050111-1111-4000-8000-000000000111"/>
+					<box topPadding="5" leftPadding="8" bottomPadding="5" rightPadding="8"/>
+					<staticText>
+						<reportElement x="0" y="2" width="102" height="12" forecolor="#AFD1D8" uuid="80050112-1111-4000-8000-000000000112"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="6.8" isBold="true"/>
+						</textElement>
+						<text><![CDATA[CONTRATOS ATENDIDOS]]></text>
+					</staticText>
+					<textField evaluationTime="Group" evaluationGroup="grp_agencia">
+						<reportElement x="0" y="18" width="102" height="24" forecolor="#FFFFFF" uuid="80050113-1111-4000-8000-000000000113"/>
+						<textElement verticalAlignment="Middle">
+							<font fontName="DejaVu Sans" size="15" isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$V{GRP_CONTRATOS_AG} == null ? 0 : $V{GRP_CONTRATOS_AG}.intValue()]]></textFieldExpression>
+					</textField>
+				</frame>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="28" splitType="Stretch">
+				<textField>
+					<reportElement style="Style_TotalGeneral" x="0" y="4" width="630" height="22" uuid="80050201-1111-4000-8000-000000000201"/>
+					<textElement textAlignment="Right">
+						<font size="8.5"/>
+					</textElement>
+					<textFieldExpression><![CDATA["TOTAL GENERAL DE CONTRATOS ATENDIDOS (" + $F{AGENCIA} + "):"]]></textFieldExpression>
+				</textField>
+				<textField>
+					<reportElement style="Style_TotalGeneral" x="630" y="4" width="90" height="22" uuid="80050202-1111-4000-8000-000000000202"/>
+					<textElement textAlignment="Right">
+						<font size="8.5"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{GRP_CONTRATOS_AG} == null ? "0" : $V{GRP_CONTRATOS_AG}.toString()]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+	<group name="grp_estado" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{ESTADO_VIGENCIA}]]></groupExpression>
+		<groupHeader>
+			<band height="44" splitType="Stretch">
+				<textField>
+					<reportElement style="Style_GroupHeader" x="0" y="2" width="720" height="20" uuid="80050251-1111-4000-8000-000000000251"/>
+					<textElement>
+						<font size="9"/>
+					</textElement>
+					<textFieldExpression><![CDATA["VIGENCIA DE ASESORES: " + ("ACTIVO".equals($F{ESTADO_VIGENCIA}) ? "ACTIVOS / VIGENTES" : "HISTÓRICOS / EGRESADOS")]]></textFieldExpression>
+				</textField>
+				<!-- Encabezado Tabla 7 Columnas (720 px exactos) -->
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="0" y="22" width="78" height="22" uuid="80050252-1111-4000-8000-000000000252"/>
+					<textElement textAlignment="Center">
+						<font size="8"/>
+					</textElement>
+					<text><![CDATA[Doc. Ident.]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="78" y="22" width="152" height="22" uuid="80050253-1111-4000-8000-000000000253"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<text><![CDATA[Nombre Completo del Asesor]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="230" y="22" width="190" height="22" uuid="80050254-1111-4000-8000-000000000254"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<text><![CDATA[Especializaciones (Áreas de Interés)]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="420" y="22" width="68" height="22" uuid="80050255-1111-4000-8000-000000000255"/>
+					<textElement textAlignment="Center">
+						<font size="8"/>
+					</textElement>
+					<text><![CDATA[F. Inicio]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="488" y="22" width="68" height="22" uuid="80050256-1111-4000-8000-000000000256"/>
+					<textElement textAlignment="Center">
+						<font size="8"/>
+					</textElement>
+					<text><![CDATA[F. Fin]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="556" y="22" width="74" height="22" uuid="80050257-1111-4000-8000-000000000257"/>
+					<textElement textAlignment="Center">
+						<font size="8"/>
+					</textElement>
+					<text><![CDATA[Estado]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="630" y="22" width="90" height="22" uuid="80050258-1111-4000-8000-000000000258"/>
+					<textElement textAlignment="Right">
+						<font size="8"/>
+					</textElement>
+					<text><![CDATA[Contratos Atend.]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="22" splitType="Stretch">
+				<textField>
+					<reportElement style="Style_SubtotalBg" x="0" y="0" width="630" height="18" uuid="80050260-1111-4000-8000-000000000260"/>
+					<textElement textAlignment="Right">
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA["Subtotal asesores (" + $F{ESTADO_VIGENCIA} + "): " + $V{grp_estado_COUNT} + "   |   Contratos atendidos:"]]></textFieldExpression>
+				</textField>
+				<textField>
+					<reportElement style="Style_SubtotalBg" x="630" y="0" width="90" height="18" uuid="80050261-1111-4000-8000-000000000261"/>
+					<textElement textAlignment="Right">
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{GRP_CONTRATOS_EST} == null ? "0" : $V{GRP_CONTRATOS_EST}.toString()]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+	<pageHeader>
+		<band height="80" splitType="Stretch">
+			<frame>
+				<reportElement mode="Opaque" x="0" y="0" width="720" height="52" backcolor="#1A343D" uuid="80050301-1111-4000-8000-000000000301"/>
+				<box>
+					<bottomPen lineWidth="4.0" lineColor="#6399A5"/>
+				</box>
+				<staticText>
+					<reportElement style="Style_BannerKicker" x="12" y="5" width="580" height="10" uuid="80050302-1111-4000-8000-000000000302"/>
+					<text><![CDATA[SISTEMA DE GESTIÓN DE VIAJES Y TURISMO — SBD1 GRUPO 7]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_BannerTitle" x="12" y="14" width="600" height="20" uuid="80050303-1111-4000-8000-000000000303"/>
+					<textElement>
+						<font size="15"/>
+					</textElement>
+					<text><![CDATA[Historial de Asesores de Viaje de una Agencia]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_BannerSubtitle" x="12" y="34" width="600" height="12" uuid="80050304-1111-4000-8000-000000000304"/>
+					<textElement>
+						<font size="8.5"/>
+					</textElement>
+					<text><![CDATA[Control de vigencia, especializaciones temáticas y contratos atendidos por asesor]]></text>
+				</staticText>
+				<frame>
+					<reportElement mode="Opaque" x="646" y="8" width="62" height="32" backcolor="#305F72" uuid="80050305-1111-4000-8000-000000000305"/>
+					<box>
+						<pen lineWidth="1.0" lineColor="#6399A5"/>
+					</box>
+					<staticText>
+						<reportElement x="0" y="2" width="62" height="17" forecolor="#FFFFFF" uuid="80050306-1111-4000-8000-000000000306"/>
+						<textElement textAlignment="Center" verticalAlignment="Middle">
+							<font fontName="DejaVu Sans" size="11" isBold="true"/>
+						</textElement>
+						<text><![CDATA[R-05]]></text>
+					</staticText>
+					<staticText>
+						<reportElement x="0" y="19" width="62" height="10" forecolor="#AFD1D8" uuid="80050307-1111-4000-8000-000000000307"/>
+						<textElement textAlignment="Center" verticalAlignment="Middle">
+							<font fontName="DejaVu Sans" size="6.5" isBold="true"/>
+						</textElement>
+						<text><![CDATA[ASESORES]]></text>
+					</staticText>
+				</frame>
+			</frame>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_ParamBar" x="0" y="57" width="720" height="18" uuid="80050308-1111-4000-8000-000000000308"/>
+				<textFieldExpression><![CDATA["Filtros  —  Agencia: " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "Todas" : $P{P_NOMBRE_AGENCIA}) + "   |   Estado: " + ($P{P_ESTADO} == null || $P{P_ESTADO}.trim().isEmpty() ? "TODOS" : $P{P_ESTADO}.toUpperCase()) + "   |   Vinculación: " + ($P{P_FECHA_DESDE} == null ? "Inicio" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_DESDE})) + " → " + ($P{P_FECHA_HASTA} == null ? "Actual" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_HASTA}))]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="24" splitType="Stretch">
+			<textField>
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="0" y="0" width="78" height="24" uuid="80050401-1111-4000-8000-000000000401"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DOC_IDENTIDAD}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="78" y="0" width="152" height="24" uuid="80050402-1111-4000-8000-000000000402"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NOMBRE_ASESOR}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="230" y="0" width="190" height="24" uuid="80050403-1111-4000-8000-000000000403"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ESPECIALIZACIONES}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd/MM/yyyy">
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="420" y="0" width="68" height="24" uuid="80050404-1111-4000-8000-000000000404"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FECHA_INICIO}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_Detail_FechaFin" stretchType="ElementGroupHeight" x="488" y="0" width="68" height="24" uuid="80050405-1111-4000-8000-000000000405"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FECHA_FIN} == null ? "Vigente" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_FIN})]]></textFieldExpression>
+			</textField>
+			<frame>
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="556" y="0" width="74" height="24" uuid="80050406-1111-4000-8000-000000000406"/>
+				<textField>
+					<reportElement style="Style_Badge_Vigencia" x="2" y="1" width="60" height="14" uuid="80050407-1111-4000-8000-000000000407"/>
+					<textFieldExpression><![CDATA[$F{ESTADO_VIGENCIA}]]></textFieldExpression>
+				</textField>
+			</frame>
+			<textField>
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="630" y="0" width="90" height="24" uuid="80050408-1111-4000-8000-000000000408"/>
+				<textElement textAlignment="Right">
+					<font size="8.5" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CONTRATOS_ATENDIDOS}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="22" splitType="Stretch">
+			<line>
+				<reportElement x="0" y="2" width="720" height="1" forecolor="#AFD1D8" uuid="80050501-1111-4000-8000-000000000501"/>
+			</line>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="0" y="6" width="540" height="14" uuid="80050502-1111-4000-8000-000000000502"/>
+				<textFieldExpression><![CDATA["SBD1 Grupo 7 — Viajes y Turismo (R-05)   |   Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="580" y="6" width="110" height="14" uuid="80050503-1111-4000-8000-000000000503"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de"]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_MutedMeta" x="690" y="6" width="30" height="14" uuid="80050504-1111-4000-8000-000000000504"/>
+				<textElement textAlignment="Left"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+	<noData>
+		<band height="145" splitType="Stretch">
+			<frame>
+				<reportElement mode="Opaque" x="0" y="0" width="720" height="52" backcolor="#1A343D" uuid="80050601-1111-4000-8000-000000000601"/>
+				<box>
+					<bottomPen lineWidth="4.0" lineColor="#6399A5"/>
+				</box>
+				<staticText>
+					<reportElement style="Style_BannerTitle" x="12" y="11" width="600" height="22" uuid="80050602-1111-4000-8000-000000000602"/>
+					<textElement>
+						<font size="15"/>
+					</textElement>
+					<text><![CDATA[Historial de Asesores de Viaje de una Agencia]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_BannerSubtitle" x="12" y="33" width="600" height="12" uuid="80050603-1111-4000-8000-000000000603"/>
+					<text><![CDATA[Reporte R-05 — Sin resultados para los filtros ingresados]]></text>
+				</staticText>
+			</frame>
+			<staticText>
+				<reportElement style="Style_NoDataBox" x="0" y="70" width="720" height="56" uuid="80050604-1111-4000-8000-000000000604"/>
+				<text><![CDATA[No existen asesores de viaje registrados para la agencia, vigencia o rango de fechas seleccionado.]]></text>
+			</staticText>
+		</band>
+	</noData>
+</jasperReport>

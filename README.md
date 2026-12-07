@@ -85,3 +85,13 @@ La carpeta [`casos_de_prueba/`](./casos_de_prueba/) centraliza los scripts de va
 - [`casos_de_prueba/README.md`](./casos_de_prueba/README.md): Guía y convención de registro de casos de prueba.
 - [`casos_de_prueba/01_casos_de_prueba_ddl_dml.sql`](./casos_de_prueba/01_casos_de_prueba_ddl_dml.sql): Pruebas de estructura (DDL), restricciones y carga mínima de datos (`RI-05`).
 - [`casos_de_prueba/02_casos_de_prueba_plsql_seguridad.sql`](./casos_de_prueba/02_casos_de_prueba_plsql_seguridad.sql): Pruebas de triggers, programas almacenados (`RI-01` a `RI-04`) y seguridad lógica.
+
+---
+
+## 5. Reportes Parametrizados (Jaspersoft Studio 9.0.3)
+
+La carpeta [`reportes/`](./reportes/) almacena el código fuente **`.jrxml`** de los 13 reportes parametrizados (`R-01` al `R-13`), la plantilla de estilos compartida (`plantilla_grupo7.jrtx`) y las plantillas base:
+
+- [`reportes/README.md`](./reportes/README.md): Inventario completo de los 13 reportes, parámetros y reglas de negocio aplicadas.
+- **Guía de Formato y Estilo de Reportes:** [Abrir en Google Docs](https://docs.google.com/document/d/1G06nQE0qgsv15qUa8xHHse_5I061dISk_hgTVKwqfKE/edit)
+- **Guía de Casos de Prueba para Defensa (39 casos, R-01 al R-13):** [Abrir en Google Docs](https://docs.google.com/document/d/1-s5mWGlMwJNX64PCuro6p-2CIGH6lWhgifWqXoxM59c/edit)

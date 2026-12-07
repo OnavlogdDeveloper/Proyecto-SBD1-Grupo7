@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- R-12 — Ranking y Análisis de Valoraciones por Destino y Paquete (con Gráfico + RI-18 DESC NULLS LAST) | Parte II — Lista B (Onassis Torrealba) -->
+<!-- Parámetros significativos (sin IDs): P_NOMBRE_AGENCIA, P_CONTINENTE (nombre o código), P_REGION_TOUR (nombre o código), P_NOMBRE_PAIS -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="R-12_ranking_valoraciones"
+              pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="720"
+              leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36"
+              whenNoDataType="NoDataSection"
+              isSummaryWithPageHeaderAndFooter="true"
+              uuid="80120001-1111-4000-8000-000000000001">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+
+	<style name="Style_Detail_Zebra" style="Style_Detail">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{REPORT_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+
+	<style name="Style_Promedio_Val" style="Style_Detail_Zebra" hTextAlign="Right" isBold="true">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$F{PROMEDIO_VAL} == null]]></conditionExpression>
+			<style forecolor="#5E6663" isBold="false" isItalic="true"/>
+		</conditionalStyle>
+	</style>
+
+	<!-- SubDataset exclusivo para el gráfico Top Destinos (excluye NULLs conforme a RI-18) -->
+	<subDataset name="DS_TopDestinos" uuid="80120002-1111-4000-8000-000000000002">
+		<parameter name="DS_NOMBRE_AGENCIA" class="java.lang.String"/>
+		<parameter name="DS_CONTINENTE" class="java.lang.String"/>
+		<parameter name="DS_REGION_TOUR" class="java.lang.String"/>
+		<parameter name="DS_NOMBRE_PAIS" class="java.lang.String"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT * FROM (
+    SELECT
+        c.nombre || ' (' || pa.nombre || ')' AS destino_label,
+        ROUND(AVG(vv.valor), 2) AS promedio_val
+    FROM VALORACION_VIAJES vv
+    JOIN AGENCIAS_VIAJES a ON a.id = vv.id_agencia_vjes
+    JOIN CIUDADES c ON c.id = vv.id_ciudad AND c.id_pais = vv.id_pais
+    JOIN PAISES pa ON pa.id = c.id_pais
+    WHERE ($P{DS_NOMBRE_AGENCIA} IS NULL OR TRIM($P{DS_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{DS_NOMBRE_AGENCIA})) || '%')
+      AND ($P{DS_CONTINENTE} IS NULL OR TRIM($P{DS_CONTINENTE}) IS NULL
+           OR UPPER(pa.continente) = UPPER(TRIM($P{DS_CONTINENTE}))
+           OR UPPER(DECODE(pa.continente, 'EU','Europa', 'AS','Asia', 'OC','Oceanía', 'AM','América', 'AF','África', pa.continente)) LIKE '%' || UPPER(TRIM($P{DS_CONTINENTE})) || '%')
+      AND ($P{DS_REGION_TOUR} IS NULL OR TRIM($P{DS_REGION_TOUR}) IS NULL
+           OR UPPER(pa.region_tour) = UPPER(TRIM($P{DS_REGION_TOUR}))
+           OR UPPER(DECODE(pa.region_tour, 'EUR','Europa', 'AMO','África y Medio Oriente', 'ANZP','Australia, Nueva Zelanda y Pacífico', 'AS','Asia', 'MCSA','México, Centroamérica y Sudamérica', 'USACC','EE.UU., Canadá y Caribe', pa.region_tour)) LIKE '%' || UPPER(TRIM($P{DS_REGION_TOUR})) || '%')
+      AND ($P{DS_NOMBRE_PAIS} IS NULL OR TRIM($P{DS_NOMBRE_PAIS}) IS NULL OR UPPER(pa.nombre) LIKE '%' || UPPER(TRIM($P{DS_NOMBRE_PAIS})) || '%')
+    GROUP BY pa.id, pa.nombre, c.id, c.nombre
+    HAVING AVG(vv.valor) IS NOT NULL
+    ORDER BY ROUND(AVG(vv.valor), 2) DESC, COUNT(vv.valor) DESC, c.nombre
+) WHERE ROWNUM <= 8]]>
+		</queryString>
+		<field name="DESTINO_LABEL" class="java.lang.String"/>
+		<field name="PROMEDIO_VAL" class="java.math.BigDecimal"/>
+	</subDataset>
+
+	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_CONTINENTE" class="java.lang.String">
+		<parameterDescription><![CDATA[Continente por nombre o código: Europa/EU, América/AM, Asia/AS, África/AF, Oceanía/OC (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_REGION_TOUR" class="java.lang.String">
+		<parameterDescription><![CDATA[Región turística por nombre o código: Europa/EUR, Caribe/USACC, Sudamérica/MCSA, Asia/AS, África/AMO, Pacífico/ANZP (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_NOMBRE_PAIS" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) del País (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+
+	<!-- Regla RI-18 / Minuta: LEFT JOIN VALORACION_VIAJES + ORDER BY promedio DESC NULLS LAST; GROUP BY incluye PKs para no fusionar homónimos -->
+	<queryString language="SQL">
+		<![CDATA[SELECT
+    pa.id AS id_pais,
+    pa.nombre AS pais,
+    c.id AS id_ciudad,
+    c.nombre AS ciudad,
+    p.id AS id_paquete,
+    p.nombre AS paquete,
+    a.id AS id_agencia,
+    a.nombre AS agencia,
+    COUNT(vv.valor) AS opiniones,
+    MIN(vv.valor) AS min_val,
+    MAX(vv.valor) AS max_val,
+    ROUND(AVG(vv.valor), 2) AS promedio_val
+FROM ITINERARIOS it
+JOIN PAQUETE_TURISTICO p
+  ON p.id = it.id_paq_turist
+ AND p.id_agencia_viajes = it.id_agen_viajes
+JOIN AGENCIAS_VIAJES a
+  ON a.id = p.id_agencia_viajes
+JOIN CIUDADES c
+  ON c.id = it.id_ciudad
+ AND c.id_pais = it.id_pais
+JOIN PAISES pa
+  ON pa.id = c.id_pais
+LEFT JOIN VALORACION_VIAJES vv
+  ON vv.id_paq_turistico = p.id
+ AND vv.id_agencia_vjes = p.id_agencia_viajes
+ AND vv.id_ciudad = c.id
+ AND vv.id_pais = pa.id
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_CONTINENTE} IS NULL OR TRIM($P{P_CONTINENTE}) IS NULL
+       OR UPPER(pa.continente) = UPPER(TRIM($P{P_CONTINENTE}))
+       OR UPPER(DECODE(pa.continente, 'EU','Europa', 'AS','Asia', 'OC','Oceanía', 'AM','América', 'AF','África', pa.continente)) LIKE '%' || UPPER(TRIM($P{P_CONTINENTE})) || '%')
+  AND ($P{P_REGION_TOUR} IS NULL OR TRIM($P{P_REGION_TOUR}) IS NULL
+       OR UPPER(pa.region_tour) = UPPER(TRIM($P{P_REGION_TOUR}))
+       OR UPPER(DECODE(pa.region_tour, 'EUR','Europa', 'AMO','África y Medio Oriente', 'ANZP','Australia, Nueva Zelanda y Pacífico', 'AS','Asia', 'MCSA','México, Centroamérica y Sudamérica', 'USACC','EE.UU., Canadá y Caribe', pa.region_tour)) LIKE '%' || UPPER(TRIM($P{P_REGION_TOUR})) || '%')
+  AND ($P{P_NOMBRE_PAIS} IS NULL OR TRIM($P{P_NOMBRE_PAIS}) IS NULL OR UPPER(pa.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAIS})) || '%')
+GROUP BY pa.id, pa.nombre, c.id, c.nombre, p.id, p.nombre, a.id, a.nombre
+ORDER BY ROUND(AVG(vv.valor), 2) DESC NULLS LAST, COUNT(vv.valor) DESC, pa.nombre, c.nombre, a.nombre]]>
+	</queryString>
+
+	<field name="ID_PAIS" class="java.math.BigDecimal"/>
+	<field name="PAIS" class="java.lang.String"/>
+	<field name="ID_CIUDAD" class="java.math.BigDecimal"/>
+	<field name="CIUDAD" class="java.lang.String"/>
+	<field name="ID_PAQUETE" class="java.math.BigDecimal"/>
+	<field name="PAQUETE" class="java.lang.String"/>
+	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
+	<field name="AGENCIA" class="java.lang.String"/>
+	<field name="OPINIONES" class="java.math.BigDecimal"/>
+	<field name="MIN_VAL" class="java.math.BigDecimal"/>
+	<field name="MAX_VAL" class="java.math.BigDecimal"/>
+	<field name="PROMEDIO_VAL" class="java.math.BigDecimal"/>
+
+	<variable name="TOP_DESTINO" class="java.lang.String" calculation="First">
+		<variableExpression><![CDATA[$F{PROMEDIO_VAL} == null ? "Sin valoraciones" : $F{CIUDAD} + ", " + $F{PAIS} + " (" + new java.text.DecimalFormat("0.00").format($F{PROMEDIO_VAL}) + ")"]]></variableExpression>
+	</variable>
+	<variable name="PROM_GLOBAL" class="java.math.BigDecimal" calculation="Average">
+		<variableExpression><![CDATA[$F{PROMEDIO_VAL}]]></variableExpression>
+	</variable>
+	<variable name="SUM_OPINIONES" class="java.lang.Integer" calculation="Sum">
+		<variableExpression><![CDATA[$F{OPINIONES}.intValue()]]></variableExpression>
+	</variable>
+
+	<title>
+		<band height="132" splitType="Stretch">
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="0" width="720" height="62" backcolor="#1A343D" uuid="80120003-1111-4000-8000-000000000003"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="62" width="720" height="4" backcolor="#6399A5" uuid="80120004-1111-4000-8000-000000000004"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle radius="3">
+				<reportElement mode="Opaque" x="630" y="10" width="80" height="42" backcolor="#305F72" uuid="80120005-1111-4000-8000-000000000005"/>
+				<graphicElement><pen lineWidth="1.0" lineColor="#6399A5"/></graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="14" y="7" width="605" height="12" uuid="80120006-1111-4000-8000-000000000006"/>
+				<text><![CDATA[ORGANIZACIÓN DE AGENCIAS DE VIAJES Y TURISMO • SBD1 GRUPO 7]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="14" y="19" width="605" height="23" uuid="80120007-1111-4000-8000-000000000007"/>
+				<text><![CDATA[Ranking y Análisis de Valoraciones por Destino y Paquete]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="14" y="42" width="605" height="15" uuid="80120008-1111-4000-8000-000000000008"/>
+				<text><![CDATA[Puntuación promedio, mínima, máxima y volumen de opiniones — Ordenamiento RI-18 (DESC NULLS LAST)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="630" y="12" width="80" height="22" uuid="80120009-1111-4000-8000-000000000009"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[R-12]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="630" y="34" width="80" height="14" uuid="8012000a-1111-4000-8000-00000000000a"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="7"/>
+				</textElement>
+				<text><![CDATA[Lista B • RI-18]]></text>
+			</staticText>
+
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="74" width="268" height="52" backcolor="#1A343D" uuid="80120010-1111-4000-8000-000000000010"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="10" y="79" width="248" height="12" uuid="80120011-1111-4000-8000-000000000011"/>
+				<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+				<text><![CDATA[DESTINO MEJOR VALORADO (#1)]]></text>
+			</staticText>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_BannerTitle" x="10" y="92" width="248" height="18" uuid="80120012-1111-4000-8000-000000000012"/>
+				<textElement><font fontName="DejaVu Sans" size="11.5" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$V{TOP_DESTINO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="10" y="110" width="248" height="12" uuid="80120013-1111-4000-8000-000000000013"/>
+				<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+				<text><![CDATA[Puesto #1 del ranking (escala 1 a 10)]]></text>
+			</staticText>
+
+			<frame>
+				<reportElement style="Style_KpiCard" x="280" y="74" width="214" height="52" uuid="80120014-1111-4000-8000-000000000014"/>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="0" width="196" height="12" uuid="80120015-1111-4000-8000-000000000015"/>
+					<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+					<text><![CDATA[PROMEDIO GLOBAL VALORADO]]></text>
+				</staticText>
+				<textField evaluationTime="Report">
+					<reportElement style="Style_Base" x="0" y="13" width="196" height="18" uuid="80120016-1111-4000-8000-000000000016"/>
+					<textElement><font fontName="DejaVu Sans" size="12.5" isBold="true"/></textElement>
+					<textFieldExpression><![CDATA[$V{PROM_GLOBAL} == null ? "Sin datos" : new java.text.DecimalFormat("0.00").format($V{PROM_GLOBAL}) + " / 10 pts"]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="31" width="196" height="11" uuid="80120017-1111-4000-8000-000000000017"/>
+					<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+					<text><![CDATA[Excluye paquetes sin valorar (sin imputar 0)]]></text>
+				</staticText>
+			</frame>
+
+			<frame>
+				<reportElement style="Style_KpiCard" x="506" y="74" width="214" height="52" uuid="80120018-1111-4000-8000-000000000018"/>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="0" width="196" height="12" uuid="80120019-1111-4000-8000-000000000019"/>
+					<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+					<text><![CDATA[TOTAL DE OPINIONES]]></text>
+				</staticText>
+				<textField evaluationTime="Report">
+					<reportElement style="Style_Base" x="0" y="13" width="196" height="18" uuid="8012001a-1111-4000-8000-00000000001a"/>
+					<textElement><font fontName="DejaVu Sans" size="12.5" isBold="true"/></textElement>
+					<textFieldExpression><![CDATA[$V{SUM_OPINIONES} + ($V{SUM_OPINIONES} == 1 ? " valoración" : " valoraciones")]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="31" width="196" height="11" uuid="8012001b-1111-4000-8000-00000000001b"/>
+					<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+					<text><![CDATA[Fuente: VALORACION_VIAJES / VW_RANKING_DESTINOS]]></text>
+				</staticText>
+			</frame>
+		</band>
+	</title>
+
+	<pageHeader>
+		<band height="28" splitType="Stretch">
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_ParamBar" x="0" y="2" width="720" height="20" uuid="80120020-1111-4000-8000-000000000020"/>
+				<textFieldExpression><![CDATA["Filtros:  Agencia = " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "(Todas)" : $P{P_NOMBRE_AGENCIA}) + "  |  Continente = " + ($P{P_CONTINENTE} == null || $P{P_CONTINENTE}.trim().isEmpty() ? "(Todos)" : $P{P_CONTINENTE}) + "  |  Región = " + ($P{P_REGION_TOUR} == null || $P{P_REGION_TOUR}.trim().isEmpty() ? "(Todas)" : $P{P_REGION_TOUR}) + "  |  País = " + ($P{P_NOMBRE_PAIS} == null || $P{P_NOMBRE_PAIS}.trim().isEmpty() ? "(Todos)" : $P{P_NOMBRE_PAIS})]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<columnHeader>
+		<band height="24" splitType="Stretch">
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="0" y="0" width="34" height="22" uuid="80120030-1111-4000-8000-000000000030"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[#]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="34" y="0" width="102" height="22" uuid="80120031-1111-4000-8000-000000000031"/>
+				<text><![CDATA[País]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="136" y="0" width="94" height="22" uuid="80120032-1111-4000-8000-000000000032"/>
+				<text><![CDATA[Ciudad]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="230" y="0" width="142" height="22" uuid="80120033-1111-4000-8000-000000000033"/>
+				<text><![CDATA[Paquete Turístico]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="372" y="0" width="128" height="22" uuid="80120034-1111-4000-8000-000000000034"/>
+				<text><![CDATA[Agencia]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="500" y="0" width="46" height="22" uuid="80120035-1111-4000-8000-000000000035"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Opin.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="546" y="0" width="38" height="22" uuid="80120036-1111-4000-8000-000000000036"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Mín.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="584" y="0" width="38" height="22" uuid="80120037-1111-4000-8000-000000000037"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Máx.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="622" y="0" width="98" height="22" uuid="80120038-1111-4000-8000-000000000038"/>
+				<textElement textAlignment="Right"/>
+				<text><![CDATA[Promedio / 10]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField>
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="0" y="0" width="34" height="20" uuid="80120040-1111-4000-8000-000000000040"/>
+				<textElement textAlignment="Center"><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{PROMEDIO_VAL} == null ? "—" : String.valueOf($V{REPORT_COUNT})]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="34" y="0" width="102" height="20" uuid="80120041-1111-4000-8000-000000000041"/>
+				<textFieldExpression><![CDATA[$F{PAIS}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="136" y="0" width="94" height="20" uuid="80120042-1111-4000-8000-000000000042"/>
+				<textElement><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{CIUDAD}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="230" y="0" width="142" height="20" uuid="80120043-1111-4000-8000-000000000043"/>
+				<textFieldExpression><![CDATA[$F{PAQUETE}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="372" y="0" width="128" height="20" uuid="80120044-1111-4000-8000-000000000044"/>
+				<textFieldExpression><![CDATA[$F{AGENCIA}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="500" y="0" width="46" height="20" uuid="80120045-1111-4000-8000-000000000045"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{OPINIONES}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="546" y="0" width="38" height="20" uuid="80120046-1111-4000-8000-000000000046"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{MIN_VAL} == null ? "—" : String.valueOf($F{MIN_VAL})]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="584" y="0" width="38" height="20" uuid="80120047-1111-4000-8000-000000000047"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{MAX_VAL} == null ? "—" : String.valueOf($F{MAX_VAL})]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_Promedio_Val" stretchType="ContainerHeight" x="622" y="0" width="98" height="20" uuid="80120048-1111-4000-8000-000000000048"/>
+				<textFieldExpression><![CDATA[$F{PROMEDIO_VAL} == null ? "Sin valorar (NULL)" : new java.text.DecimalFormat("0.00").format($F{PROMEDIO_VAL}) + " / 10"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+
+	<pageFooter>
+		<band height="24" splitType="Stretch">
+			<line>
+				<reportElement x="0" y="2" width="720" height="1" forecolor="#AFD1D8" uuid="80120050-1111-4000-8000-000000000050"/>
+			</line>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="0" y="6" width="520" height="16" uuid="80120051-1111-4000-8000-000000000051"/>
+				<textFieldExpression><![CDATA["Sistema de Gestión Turística — Oracle 21c XE | Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="580" y="6" width="100" height="16" uuid="80120052-1111-4000-8000-000000000052"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_MutedMeta" x="680" y="6" width="40" height="16" uuid="80120053-1111-4000-8000-000000000053"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+	<summary>
+		<band height="252" splitType="Stretch">
+			<staticText>
+				<reportElement style="Style_SectionTitle" x="0" y="10" width="500" height="18" uuid="80120060-1111-4000-8000-000000000060"/>
+				<text><![CDATA[Top Destinos Mejor Valorados (Barras Horizontales — Escala fija 0 a 10)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_MutedMeta" x="510" y="10" width="210" height="18" uuid="80120061-1111-4000-8000-000000000061"/>
+				<textElement textAlignment="Right"><font isBold="true"/></textElement>
+				<text><![CDATA[Excluye destinos sin valorar (RI-18)]]></text>
+			</staticText>
+
+			<barChart>
+				<chart isShowLegend="false" evaluationTime="Report">
+					<reportElement mode="Opaque" x="0" y="30" width="720" height="182" backcolor="#FFFFFF" uuid="80120062-1111-4000-8000-000000000062"/>
+					<box topPadding="6" leftPadding="6" bottomPadding="6" rightPadding="10">
+						<pen lineWidth="0.75" lineColor="#AFD1D8"/>
+					</box>
+					<chartTitle/>
+					<chartSubtitle/>
+					<chartLegend/>
+				</chart>
+				<categoryDataset>
+					<dataset>
+						<datasetRun subDataset="DS_TopDestinos" uuid="80120063-1111-4000-8000-000000000063">
+							<datasetParameter name="DS_NOMBRE_AGENCIA">
+								<datasetParameterExpression><![CDATA[$P{P_NOMBRE_AGENCIA}]]></datasetParameterExpression>
+							</datasetParameter>
+							<datasetParameter name="DS_CONTINENTE">
+								<datasetParameterExpression><![CDATA[$P{P_CONTINENTE}]]></datasetParameterExpression>
+							</datasetParameter>
+							<datasetParameter name="DS_REGION_TOUR">
+								<datasetParameterExpression><![CDATA[$P{P_REGION_TOUR}]]></datasetParameterExpression>
+							</datasetParameter>
+							<datasetParameter name="DS_NOMBRE_PAIS">
+								<datasetParameterExpression><![CDATA[$P{P_NOMBRE_PAIS}]]></datasetParameterExpression>
+							</datasetParameter>
+							<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+						</datasetRun>
+					</dataset>
+					<categorySeries>
+						<seriesExpression><![CDATA["Promedio / 10"]]></seriesExpression>
+						<categoryExpression><![CDATA[$F{DESTINO_LABEL}]]></categoryExpression>
+						<valueExpression><![CDATA[$F{PROMEDIO_VAL}]]></valueExpression>
+					</categorySeries>
+				</categoryDataset>
+				<barPlot isShowLabels="true" isShowTickLabels="true" isShowTickMarks="true">
+					<plot orientation="Horizontal" backcolor="#FFFFFF">
+						<seriesColor seriesOrder="0" color="#305F72"/>
+						<seriesColor seriesOrder="1" color="#6399A5"/>
+						<seriesColor seriesOrder="2" color="#1A343D"/>
+					</plot>
+					<itemLabel color="#1A343D">
+						<font fontName="DejaVu Sans" size="8" isBold="true"/>
+					</itemLabel>
+					<categoryAxisFormat>
+						<axisFormat labelColor="#1A343D" tickLabelColor="#1A343D">
+							<tickLabelFont><font fontName="DejaVu Sans" size="8" isBold="true"/></tickLabelFont>
+						</axisFormat>
+					</categoryAxisFormat>
+					<valueAxisFormat>
+						<axisFormat labelColor="#1A343D" tickLabelColor="#5E6663" tickLabelMask="0.0">
+							<tickLabelFont><font fontName="DejaVu Sans" size="7.5"/></tickLabelFont>
+						</axisFormat>
+					</valueAxisFormat>
+					<rangeAxisMinValueExpression><![CDATA[0]]></rangeAxisMinValueExpression>
+					<rangeAxisMaxValueExpression><![CDATA[10.5]]></rangeAxisMaxValueExpression>
+				</barPlot>
+			</barChart>
+
+			<staticText>
+				<reportElement mode="Opaque" x="0" y="218" width="720" height="28" backcolor="#EEF6F8" forecolor="#305F72" uuid="80120064-1111-4000-8000-000000000064"/>
+				<box topPadding="4" leftPadding="8" bottomPadding="4" rightPadding="8">
+					<topPen lineWidth="0.5" lineColor="#AFD1D8"/>
+					<leftPen lineWidth="3.0" lineColor="#6399A5"/>
+					<bottomPen lineWidth="0.5" lineColor="#AFD1D8"/>
+					<rightPen lineWidth="0.5" lineColor="#AFD1D8"/>
+				</box>
+				<textElement verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="7.5" isItalic="true"/>
+				</textElement>
+				<text><![CDATA[Cumplimiento RI-18 / Minuta: Los destinos y paquetes sin valoraciones permanecen en NULL al final de la tabla ("Sin valorar (NULL)") mediante ORDER BY AVG(valor) DESC NULLS LAST, sin imputar ceros que distorsionen el promedio.]]></text>
+			</staticText>
+		</band>
+	</summary>
+
+	<noData>
+		<band height="64">
+			<staticText>
+				<reportElement style="Style_NoDataBox" x="0" y="10" width="720" height="44" uuid="80120099-1111-4000-8000-000000000099"/>
+				<text><![CDATA[No existen destinos ni paquetes coincidentes con los filtros seleccionados.]]></text>
+			</staticText>
+		</band>
+	</noData>
+</jasperReport>
