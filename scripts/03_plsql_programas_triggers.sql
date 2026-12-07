@@ -269,6 +269,9 @@ begin
     );
 end;
 /
+
+-- Nota: No se implementan triggers DML sobre tablas de Entrada (E) ni Salida (S).
+
 -- =============================================================================
 -- SECCIÓN 2: CRISTIAN TERÁN
 -- =============================================================================
