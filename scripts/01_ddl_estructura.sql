@@ -382,159 +382,302 @@ create index idx_detpas_vjro on DET_PASAJEROS (id_vjro);
 
 --POSIBLES VIEWS
 
--- 1. Catálogo de paquetes con tarifa vigente
-CREATE OR REPLACE VIEW VW_CATALOGO_PAQUETES AS
-SELECT
-    a.id AS id_agencia,
-    a.nombre AS agencia,
-    p.id AS id_paquete,
-    p.nombre AS nombre_paquete,
-    p.duracion_total_dias || CASE WHEN p.duracion_total_dias = 1 THEN ' día' ELSE ' días' END AS duracion,
-    CASE
-        WHEN p.cantidad_personas IS NULL THEN 'Cupo abierto / Sin límite'
-        WHEN p.cantidad_personas = 1    THEN '1 persona'
-        ELSE p.cantidad_personas || ' personas'
-    END AS capacidad,
-    NVL2(hp.cost_base_dia, '$' || TO_CHAR(hp.cost_base_dia, 'FM999,990.00') || ' / día', 'Sin tarifa vigente') AS costo_diario_vigente,
-    NVL2(hp.cost_base_dia, '$' || TO_CHAR(hp.cost_base_dia * p.duracion_total_dias, 'FM999,990.00'), 'Por cotizar') AS costo_estimado_total
-FROM PAQUETE_TURISTICO p,
-     AGENCIAS_VIAJES a,
-     HIST_PRECIOS hp
-WHERE a.id = p.id_agencia_viajes
-  AND hp.id_paq_turist(+) = p.id
-  AND hp.id_agencia_viajes(+) = p.id_agencia_viajes
-  AND hp.fecha_fin(+) IS NULL;
+-- 1. catálogo de paquetes con tarifa vigente (r-01, r-07)
+create or replace view vw_catalogo_paquetes as
+select
+    a.id as id_agencia,
+    a.nombre as agencia,
+    p.id as id_paquete,
+    p.nombre as nombre_paquete,
+    p.duracion_total_dias || case when p.duracion_total_dias = 1 then ' día' else ' días' end as duracion,
+    case
+        when p.cantidad_personas is null then 'cupo abierto / sin límite'
+        when p.cantidad_personas = 1    then '1 persona'
+        else p.cantidad_personas || ' personas'
+    end as capacidad,
+    nvl2(hp.cost_base_dia, '$' || to_char(hp.cost_base_dia, 'fm999,990.00') || ' / día', 'sin tarifa vigente') as costo_diario_vigente,
+    nvl2(hp.cost_base_dia, '$' || to_char(hp.cost_base_dia * p.duracion_total_dias, 'fm999,990.00'), 'por cotizar') as costo_estimado_total
+from paquete_turistico p, agencias_viajes a, hist_precios hp
+where a.id = p.id_agencia_viajes
+  and hp.id_paq_turist(+) = p.id
+  and hp.id_agencia_viajes(+) = p.id_agencia_viajes
+  and hp.fecha_fin(+) is null;
 
--- 2. Itinerario detallado por paquete
-CREATE OR REPLACE VIEW VW_ITINERARIO_DETALLADO AS
-SELECT
+-- 2. itinerario detallado por paquete (r-08, r-10)
+create or replace view vw_itinerario_detallado as
+select
     p.id_agencia_viajes,
     av.nombre as nombre_agencia,
-    p.id AS id_paquete,
-    p.nombre AS paquete,
-    'Parada #' || it.secuencia AS orden_visita,
-    it.estadia_dias || CASE WHEN it.estadia_dias = 1 THEN ' día' ELSE ' días' END AS estadia,
-    c.nombre AS ciudad,
-    c.descrip_turist AS descripcion_ciudad,
-    pa.nombre AS pais,
-    DECODE(pa.region_tour,
-        'EUR',   'Europa',
-        'AMO',   'África y Medio Oriente',
-        'ANZP',  'Australia, Nueva Zelanda y Pacífico',
-        'AS',    'Asia',
-        'MCSA',  'México, Centroamérica y Sudamérica',
-        'USACC', 'EE.UU., Canadá y Caribe',
+    p.id as id_paquete,
+    p.nombre as paquete,
+    'parada #' || it.secuencia as orden_visita,
+    it.estadia_dias || case when it.estadia_dias = 1 then ' día' else ' días' end as estadia,
+    c.nombre as ciudad,
+    c.descrip_turist as descripcion_ciudad,
+    pa.nombre as pais,
+    decode(pa.region_tour,
+        'eur',   'europa',
+        'amo',   'áfrica y medio oriente',
+        'anzp',  'australia, nueva zelanda y pacífico',
+        'as',    'asia',
+        'mcsa',  'méxico, centroamérica y sudamérica',
+        'usacc', 'ee.uu., canadá y caribe',
         pa.region_tour
-    ) AS region_turistica,
-    DECODE(pa.continente,
-        'EU', 'Europa',
-        'AS', 'Asia',
-        'OC', 'Oceanía',
-        'AM', 'América',
-        'AF', 'África',
+    ) as region_turistica,
+    decode(pa.continente,
+        'eu', 'europa',
+        'as', 'asia',
+        'oc', 'oceanía',
+        'am', 'américa',
+        'af', 'áfrica',
         pa.continente
-    ) AS continente
-FROM ITINERARIOS it,
-     PAQUETE_TURISTICO p,
-     CIUDADES c,
-     PAISES pa,
-     AGENCIAS_VIAJES av
-WHERE p.id = it.id_paq_turist
-  AND p.id_agencia_viajes = it.id_agen_viajes
-  AND av.id = p.id_agencia_viajes
-  AND c.id = it.id_ciudad
-  AND c.id_pais = it.id_pais
-  AND pa.id = c.id_pais
-ORDER BY p.id_agencia_viajes, p.id, it.secuencia;
+    ) as continente
+from itinerarios it, paquete_turistico p, ciudades c, paises pa, agencias_viajes av
+where p.id = it.id_paq_turist
+  and p.id_agencia_viajes = it.id_agen_viajes
+  and av.id = p.id_agencia_viajes
+  and c.id = it.id_ciudad
+  and c.id_pais = it.id_pais
+  and pa.id = c.id_pais
+order by p.id_agencia_viajes, p.id, it.secuencia;
 
--- 3. Calendario de salidas disponibles
-CREATE OR REPLACE VIEW VW_SALIDAS_DISPONIBLES AS
-SELECT
-    a.nombre AS agencia,
-    p.id AS id_paquete,
-    p.nombre AS paquete,
-    TO_CHAR(ca.fecha_salida, 'DD/MM/YYYY') AS fecha_salida,
-    p.duracion_total_dias || CASE WHEN p.duracion_total_dias = 1 THEN ' día' ELSE ' días' END AS duracion,
-    TO_CHAR(ca.fecha_salida + p.duracion_total_dias, 'DD/MM/YYYY') AS fecha_retorno_estimada,
-    NVL(ca.descripcion, 'Salida programada sin observaciones adicionales') AS detalle_salida
-FROM CALENDARIO_ANUAL ca,
-     PAQUETE_TURISTICO p,
-     AGENCIAS_VIAJES a
-WHERE p.id = ca.id_paq_turist
-  AND p.id_agencia_viajes = ca.id_agencia_viajes
-  AND a.id = p.id_agencia_viajes
-  AND ca.fecha_salida >= TRUNC(SYSDATE)
-ORDER BY ca.fecha_salida;
+-- 3. calendario de salidas disponibles (r-09)
+create or replace view vw_salidas_disponibles as
+select
+    a.nombre as agencia,
+    p.id as id_paquete,
+    p.nombre as paquete,
+    to_char(ca.fecha_salida, 'dd/mm/yyyy') as fecha_salida,
+    p.duracion_total_dias || case when p.duracion_total_dias = 1 then ' día' else ' días' end as duracion,
+    to_char(ca.fecha_salida + p.duracion_total_dias, 'dd/mm/yyyy') as fecha_retorno_estimada,
+    nvl(ca.descripcion, 'salida programada sin observaciones adicionales') as detalle_salida
+from calendario_anual ca, paquete_turistico p, agencias_viajes a
+where p.id = ca.id_paq_turist
+  and p.id_agencia_viajes = ca.id_agencia_viajes
+  and a.id = p.id_agencia_viajes
+  and ca.fecha_salida >= trunc(sysdate)
+order by ca.fecha_salida;
 
--- 4. Resumen de contratos y facturación
-CREATE OR REPLACE VIEW VW_CONTRATOS_FACTURACION AS
-SELECT
-    'PRES-' || LPAD(pc.nro_presupuesto, 4, '0') AS nro_presupuesto,
-    'FAC-' || LPAD(pc.nro_factura, 4, '0') AS nro_factura,
-    TO_CHAR(pc.fecha_emision, 'DD/MM/YYYY') AS fecha_emision,
-    TO_CHAR(pc.fecha_aprob, 'DD/MM/YYYY') AS fecha_aprobacion,
-    NVL(TO_CHAR(pc.fecha_salida, 'DD/MM/YYYY'), 'Fecha por definir') AS fecha_salida,
-    a.nombre AS agencia,
-    p.nombre AS paquete,
-    'CLI-' || LPAD(ra.nro_cliente, 3, '0') AS nro_cliente_agencia,
-    cl.doc_identidad_rif AS documento_rif,
-    TRIM(cl.nombre || ' ' || NVL(cl.primer_apellido, '')) AS cliente,
-    NVL2(asv.id, asv.nombre || ' ' || asv.apellido, 'Sin asesor asignado') AS asesor_asignado,
-    '$' || TO_CHAR(pc.cost_total, 'FM999,990.00') AS monto_total
-FROM PAQUETE_CONTRATOS pc,
-     AGENCIAS_VIAJES a,
-     PAQUETE_TURISTICO p,
-     REG_AGENCIAS ra,
-     CLIENTES cl,
-     ASESOR_VIAJES asv
-WHERE a.id = pc.id_agencia_viajes
-  AND p.id = pc.id_paq_turist
-  AND p.id_agencia_viajes = pc.id_agencia_viajes
-  AND ra.nro_cliente = pc.nro_reg_client
-  AND ra.id_agen_viajes = pc.id_agencia_viajes
-  AND cl.id_general = ra.id_cliente
-  AND asv.id(+) = pc.id_asesor;
+-- 4. resumen de contratos y facturación (r-01, r-03)
+create or replace view vw_contratos_facturacion as
+select
+    'pres-' || lpad(pc.nro_presupuesto, 4, '0') as nro_presupuesto,
+    'fac-' || lpad(pc.nro_factura, 4, '0') as nro_factura,
+    to_char(pc.fecha_emision, 'dd/mm/yyyy') as fecha_emision,
+    to_char(pc.fecha_aprob, 'dd/mm/yyyy') as fecha_aprobacion,
+    nvl(to_char(pc.fecha_salida, 'dd/mm/yyyy'), 'fecha por definir') as fecha_salida,
+    a.nombre as agencia,
+    p.nombre as paquete,
+    'cli-' || lpad(ra.nro_cliente, 3, '0') as nro_cliente_agencia,
+    cl.doc_identidad_rif as documento_rif,
+    trim(cl.nombre || ' ' || nvl(cl.primer_apellido, '')) as cliente,
+    nvl2(asv.id, asv.nombre || ' ' || asv.apellido, 'sin asesor asignado') as asesor_asignado,
+    '$' || to_char(pc.cost_total, 'fm999,990.00') as monto_total
+from paquete_contratos pc, agencias_viajes a, paquete_turistico p, reg_agencias ra, clientes cl, asesor_viajes asv
+where a.id = pc.id_agencia_viajes
+  and p.id = pc.id_paq_turist
+  and p.id_agencia_viajes = pc.id_agencia_viajes
+  and ra.nro_cliente = pc.nro_reg_client
+  and ra.id_agen_viajes = pc.id_agencia_viajes
+  and cl.id_general = ra.id_cliente
+  and asv.id(+) = pc.id_asesor;
 
--- 5. Manifiesto de viajeros por contrato
-CREATE OR REPLACE VIEW VW_MANIFIESTO_VIAJEROS AS
-SELECT
-    'PRES-' || LPAD(dp.id_pqte_contr, 4, '0') AS nro_presupuesto,
-    dp.id_agen_vje AS id_agencia_viajes,
+-- 5. manifiesto de viajeros por contrato (r-01, r-08)
+create or replace view vw_manifiesto_viajeros as
+select
+    'pres-' || lpad(dp.id_pqte_contr, 4, '0') as nro_presupuesto,
+    dp.id_agen_vje as id_agencia_viajes,
     av.nombre as nombre_agencia_viajes,
-    'FAC-' || LPAD(pc.nro_factura, 4, '0') AS nro_factura,
-    NVL(TO_CHAR(pc.fecha_salida, 'DD/MM/YYYY'), 'Fecha por definir') AS fecha_salida,
-    v.id_general AS id_viajero,
-    TRIM(v.primer_nombre || ' ' || NVL(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido) AS nombre_completo_viajero,
-    DECODE(v.genero, 'F', 'Femenino', 'M', 'Masculino', v.genero) AS genero,
-    TO_CHAR(v.fecha_nacimiento, 'DD/MM/YYYY') AS fecha_nacimiento,
-    TRUNC(MONTHS_BETWEEN(SYSDATE, v.fecha_nacimiento) / 12) || ' años' AS edad_actual
-FROM DET_PASAJEROS dp,
-     PAQUETE_CONTRATOS pc,
-     VIAJEROS v,
-     AGENCIAS_VIAJES av
-WHERE pc.nro_presupuesto = dp.id_pqte_contr
-  AND av.id = dp.id_agen_vje
-  AND pc.id_paq_turist = dp.id_pqte_turist
-  AND pc.id_agencia_viajes = dp.id_agen_vje
-  AND v.id_general = dp.id_vjro;
+    'fac-' || lpad(pc.nro_factura, 4, '0') as nro_factura,
+    nvl(to_char(pc.fecha_salida, 'dd/mm/yyyy'), 'fecha por definir') as fecha_salida,
+    v.id_general as id_viajero,
+    trim(v.primer_nombre || ' ' || nvl(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido) as nombre_completo_viajero,
+    decode(v.genero, 'f', 'femenino', 'm', 'masculino', v.genero) as genero,
+    to_char(v.fecha_nacimiento, 'dd/mm/yyyy') as fecha_nacimiento,
+    trunc(months_between(sysdate, v.fecha_nacimiento) / 12) || ' años' as edad_actual
+from det_pasajeros dp, paquete_contratos pc, viajeros v, agencias_viajes av
+where pc.nro_presupuesto = dp.id_pqte_contr
+  and pc.id_paq_turist = dp.id_pqte_turist
+  and pc.id_agencia_viajes = dp.id_agen_vje
+  and av.id = dp.id_agen_vje
+  and v.id_general = dp.id_vjro;
 
--- 6. Ranking de valoraciones por destino
-CREATE OR REPLACE VIEW VW_RANKING_DESTINOS AS
-SELECT
-    pa.nombre AS pais,
-    c.nombre AS ciudad,
-    COUNT(vv.valor) || CASE WHEN COUNT(vv.valor) = 1 THEN ' opinión' ELSE ' opiniones' END AS total_valoraciones,
-    TO_CHAR(ROUND(AVG(vv.valor), 2), 'FM90.00') || ' / 10 pts' AS promedio_puntuacion,
-    MIN(vv.valor) || ' pts' AS puntuacion_minima,
-    MAX(vv.valor) || ' pts' AS puntuacion_maxima
-FROM VALORACION_VIAJES vv,
-     CIUDADES c,
-     PAISES pa
-WHERE c.id = vv.id_ciudad
-  AND c.id_pais = vv.id_pais
-  AND pa.id = c.id_pais
-GROUP BY pa.nombre, c.nombre
-ORDER BY ROUND(AVG(vv.valor), 2) DESC;
+-- 6. ranking de valoraciones por destino (r-12)
+create or replace view vw_ranking_destinos as
+select
+    pa.nombre as pais,
+    c.nombre as ciudad,
+    count(vv.valor) || case when count(vv.valor) = 1 then ' opinión' else ' opiniones' end as total_valoraciones,
+    to_char(round(avg(vv.valor), 2), 'fm90.00') || ' / 10 pts' as promedio_puntuacion,
+    min(vv.valor) || ' pts' as puntuacion_minima,
+    max(vv.valor) || ' pts' as puntuacion_maxima
+from valoracion_viajes vv, ciudades c, paises pa
+where c.id = vv.id_ciudad
+  and c.id_pais = vv.id_pais
+  and pa.id = c.id_pais
+group by pa.nombre, c.nombre
+order by round(avg(vv.valor), 2) desc;
+
+-- 7. expediente e historial de viajes realizados por viajero (r-02)
+create or replace view vw_expediente_viajero as
+select
+    v.id_general as id_viajero,
+    trim(v.primer_nombre || ' ' || nvl(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido) as nombre_viajero,
+    v.genero,
+    v.fecha_nacimiento,
+    trunc(months_between(sysdate, v.fecha_nacimiento) / 12) as edad_actual,
+    pa.nombre as nacionalidad_pasaporte,
+    p.numero as nro_pasaporte,
+    rp.nro_viajero as nro_registro_agencia,
+    av.nombre as agencia_registro,
+    pc.nro_presupuesto,
+    pt.nombre as paquete_contratado,
+    pc.fecha_salida,
+    pc.fecha_salida + pt.duracion_total_dias as fecha_retorno,
+    pt.duracion_total_dias,
+    case
+        when (pc.fecha_salida + pt.duracion_total_dias) < sysdate then 'realizado'
+        when pc.fecha_salida > sysdate then 'pendiente'
+        else 'en curso'
+    end as estado_viaje
+from viajeros v, pasaportes p, paises pa, reg_pasajeros rp, agencias_viajes av, det_pasajeros dp, paquete_contratos pc, paquete_turistico pt
+where v.id_general = p.id_viajero(+)
+  and p.id_pais = pa.id(+)
+  and v.id_general = rp.id_viajero(+)
+  and rp.id_agen_viaje = av.id(+)
+  and v.id_general = dp.id_vjro(+)
+  and dp.id_pqte_contr = pc.nro_presupuesto(+)
+  and dp.id_pqte_turist = pc.id_paq_turist(+)
+  and dp.id_agen_vje = pc.id_agencia_viajes(+)
+  and pc.id_paq_turist = pt.id(+)
+  and pc.id_agencia_viajes = pt.id_agencia_viajes(+);
+
+-- 8. historial de asesores de viaje de una agencia (r-05)
+create or replace view vw_historial_asesores as
+select
+    av.id as id_agencia,
+    av.nombre as agencia,
+    a.id as id_asesor,
+    a.doc_identidad,
+    a.nombre || ' ' || a.apellido as nombre_asesor,
+    aa.fecha_inicio,
+    aa.fecha_fin,
+    case
+        when aa.fecha_fin is null or aa.fecha_fin >= trunc(sysdate) then 'activo'
+        else 'historico'
+    end as estado_vigencia,
+    count(pc.nro_presupuesto) as contratos_atendidos
+from agencias_viajes av, agencias_asesores aa, asesor_viajes a, paquete_contratos pc
+where av.id = aa.id_agencia_viajes
+  and aa.id_asesor_viajes = a.id
+  and a.id = pc.id_asesor(+)
+  and av.id = pc.id_agencia_viajes(+)
+group by av.id, av.nombre, a.id, a.doc_identidad, a.nombre, a.apellido, aa.fecha_inicio, aa.fecha_fin;
+
+-- 9. control de viajes concluidos pendientes de valoración (r-13)
+create or replace view vw_viajes_pendientes_valoracion as
+select
+    av.id as id_agencia,
+    av.nombre as agencia,
+    pc.nro_presupuesto,
+    pc.nro_factura,
+    pt.nombre as paquete,
+    pc.fecha_salida,
+    pc.fecha_salida + pt.duracion_total_dias as fecha_retorno,
+    pc.fecha_salida + pt.duracion_total_dias + 15 as fecha_limite_valoracion,
+    v.id_general as id_viajero,
+    v.primer_nombre || ' ' || v.primer_apellido as nombre_viajero
+from paquete_contratos pc, agencias_viajes av, paquete_turistico pt, det_pasajeros dp, viajeros v
+where pc.id_agencia_viajes = av.id
+  and pc.id_paq_turist = pt.id
+  and pc.id_agencia_viajes = pt.id_agencia_viajes
+  and pc.nro_presupuesto = dp.id_pqte_contr
+  and pc.id_paq_turist = dp.id_pqte_turist
+  and pc.id_agencia_viajes = dp.id_agen_vje
+  and dp.id_vjro = v.id_general
+  and (pc.fecha_salida + pt.duracion_total_dias + 15) <= trunc(sysdate)
+  and not exists (
+        select 1
+        from valoracion_viajes vv
+        where vv.id_paq_cont = pc.nro_presupuesto
+          and vv.id_paq_turistico = pc.id_paq_turist
+          and vv.id_agencia_vjes = pc.id_agencia_viajes
+  );
+
+-- 10. historial de socios de negocio de una agencia (r-04)
+create or replace view vw_historial_socios as
+select
+    a_socio.id as id_socio,
+    a_socio.nombre as nombre_socio,
+    a_socio.pagina_web as web_socio,
+    a_agencia.id as id_agencia,
+    a_agencia.nombre as nombre_agencia,
+    sn.fecha_inicio,
+    sn.fecha_fin,
+    case
+        when sn.fecha_fin is null or sn.fecha_fin >= trunc(sysdate) then 'activo'
+        else 'historico'
+    end as estado_vigencia
+from socios_negocio sn, agencias_viajes a_agencia, agencias_viajes a_socio
+where sn.id_agencia = a_agencia.id
+  and sn.id_socio = a_socio.id;
+
+-- 11. historial de proveedores de una agencia (r-06)
+create or replace view vw_historial_proveedores as
+select
+    av.id as id_agencia,
+    av.nombre as agencia,
+    p.id_empresa as id_proveedor,
+    p.rif,
+    p.nombre as nombre_proveedor,
+    p.tipo as tipo_proveedor,
+    ap.fecha_inicio,
+    ap.fecha_fin,
+    case
+        when ap.fecha_fin is null or ap.fecha_fin >= trunc(sysdate) then 'activo'
+        else 'historico'
+    end as estado_vigencia
+from agencias_proveedores ap, agencias_viajes av, proveedores p
+where ap.id_agencia_viajes = av.id
+  and ap.id_proveedor = p.id_empresa;
+
+-- 12. histórico de costos y análisis de desempeño (r-11)
+create or replace view vw_historico_costos as
+select
+    a.nombre as agencia,
+    p.nombre as paquete,
+    hp.fecha_inicio as desde_tarifa,
+    hp.fecha_fin as hasta_tarifa,
+    hp.cost_base_dia,
+    count(pc.nro_presupuesto) as contratos_vendidos,
+    nvl(sum(pc.cost_total), 0) as ingresos_totales_usd
+from hist_precios hp, paquete_turistico p, agencias_viajes a, paquete_contratos pc
+where hp.id_paq_turist = p.id
+  and hp.id_agencia_viajes = p.id_agencia_viajes
+  and p.id_agencia_viajes = a.id
+  and pc.id_paq_turist(+) = p.id
+  and pc.id_agencia_viajes(+) = p.id_agencia_viajes
+  and pc.fecha_salida(+) >= hp.fecha_inicio
+  -- aqui esta la correccion: cambiamos el or por nvl
+  and pc.fecha_salida(+) <= nvl(hp.fecha_fin, to_date('31-12-9999', 'dd-mm-yyyy'))
+group by a.nombre, p.nombre, hp.fecha_inicio, hp.fecha_fin, hp.cost_base_dia
+order by a.nombre, p.nombre, hp.fecha_inicio;
+
+-- 13. vista preparada para la conversión de divisas en reportes (r-01, r-07, r-08)
+create or replace view vw_conversion_euros as
+select
+    pc.nro_presupuesto,
+    pc.nro_factura,
+    pc.id_paq_turist,
+    pc.id_agencia_viajes,
+    a.nombre as agencia,
+    p.nombre as paquete,
+    pc.cost_total as monto_usd,
+    fn_ri02_convertir_usd_eur(pc.id_paq_turist, pc.id_agencia_viajes, pc.cost_total, 1.0) as monto_eur_base
+from paquete_contratos pc, paquete_turistico p, agencias_viajes a
+where pc.id_paq_turist = p.id
+  and pc.id_agencia_viajes = p.id_agencia_viajes
+  and p.id_agencia_viajes = a.id;
 
 --SEQUENCES
 
