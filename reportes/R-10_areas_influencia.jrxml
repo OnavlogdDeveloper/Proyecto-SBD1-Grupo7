@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- R-10 — Áreas de Influencia de una Agencia (Especialización -> Países -> Ciudades -> Paquetes) | Parte II — Lista B (Onassis Torrealba) -->
+<!-- Parámetros significativos (sin IDs) + agrupación externa por Agencia (PK interna) con salto de página para separar homónimos -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="R-10_areas_influencia"
+              pageWidth="612" pageHeight="792" columnWidth="540"
+              leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36"
+              whenNoDataType="NoDataSection"
+              uuid="80100001-1111-4000-8000-000000000001">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+
+	<style name="Style_Detail_Zebra" style="Style_Detail">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{grp_ciudad_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+
+	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas)]]></parameterDescription>
+		<defaultValueExpression><![CDATA["Tour Operadora Andina"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_NOMBRE_AREA_INTERES" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) del Área de Interés / Especialización (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_NOMBRE_PAIS" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) del País (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_NOMBRE_CIUDAD" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Ciudad (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+
+	<queryString language="SQL">
+		<![CDATA[SELECT DISTINCT
+    a.id AS id_agencia,
+    a.nombre AS agencia,
+    a.pagina_web AS web_agencia,
+    ai.id AS id_area_interes,
+    ai.nombre AS especializacion,
+    NVL(ai.descripcion, 'Área temática turística') AS desc_esp,
+    pa.id AS id_pais,
+    pa.nombre AS pais,
+    DECODE(pa.region_tour,
+        'EUR', 'Europa (EUR)',
+        'AMO', 'África y Medio Oriente (AMO)',
+        'ANZP', 'Australia, NZ y Pacífico (ANZP)',
+        'AS', 'Asia (AS)',
+        'MCSA', 'México, Centro y Sudamérica (MCSA)',
+        'USACC', 'EE.UU., Canadá y Caribe (USACC)',
+        pa.region_tour) AS region_label,
+    DECODE(pa.continente,
+        'EU', 'Europa (EU)',
+        'AS', 'Asia (AS)',
+        'OC', 'Oceanía (OC)',
+        'AM', 'América (AM)',
+        'AF', 'África (AF)',
+        pa.continente) AS continente_label,
+    c.id AS id_ciudad,
+    c.nombre AS ciudad,
+    c.descrip_turist,
+    p.id AS id_paquete,
+    p.nombre AS paquete,
+    p.duracion_total_dias,
+    p.cantidad_personas
+FROM AGENCIAS_VIAJES a
+JOIN ESPECIALIZACION_DETALLE ed
+  ON ed.id_agencia_viajes = a.id
+JOIN AREAS_INTERES ai
+  ON ai.id = ed.id_especializacion
+JOIN PAQUETE_TURISTICO p
+  ON p.id = ed.id_paquete_turistico
+ AND p.id_agencia_viajes = ed.id_agencia_viajes
+JOIN ITINERARIOS it
+  ON it.id_paq_turist = p.id
+ AND it.id_agen_viajes = p.id_agencia_viajes
+JOIN CIUDADES c
+  ON c.id = it.id_ciudad
+ AND c.id_pais = it.id_pais
+JOIN PAISES pa
+  ON pa.id = c.id_pais
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_NOMBRE_AREA_INTERES} IS NULL OR TRIM($P{P_NOMBRE_AREA_INTERES}) IS NULL OR UPPER(ai.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AREA_INTERES})) || '%')
+  AND ($P{P_NOMBRE_PAIS} IS NULL OR TRIM($P{P_NOMBRE_PAIS}) IS NULL OR UPPER(pa.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAIS})) || '%')
+  AND ($P{P_NOMBRE_CIUDAD} IS NULL OR TRIM($P{P_NOMBRE_CIUDAD}) IS NULL OR UPPER(c.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_CIUDAD})) || '%')
+ORDER BY a.nombre, a.id, ai.nombre, pa.nombre, c.nombre, p.nombre]]>
+	</queryString>
+
+	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
+	<field name="AGENCIA" class="java.lang.String"/>
+	<field name="WEB_AGENCIA" class="java.lang.String"/>
+	<field name="ID_AREA_INTERES" class="java.math.BigDecimal"/>
+	<field name="ESPECIALIZACION" class="java.lang.String"/>
+	<field name="DESC_ESP" class="java.lang.String"/>
+	<field name="ID_PAIS" class="java.math.BigDecimal"/>
+	<field name="PAIS" class="java.lang.String"/>
+	<field name="REGION_LABEL" class="java.lang.String"/>
+	<field name="CONTINENTE_LABEL" class="java.lang.String"/>
+	<field name="ID_CIUDAD" class="java.math.BigDecimal"/>
+	<field name="CIUDAD" class="java.lang.String"/>
+	<field name="DESCRIP_TURIST" class="java.lang.String"/>
+	<field name="ID_PAQUETE" class="java.math.BigDecimal"/>
+	<field name="PAQUETE" class="java.lang.String"/>
+	<field name="DURACION_TOTAL_DIAS" class="java.math.BigDecimal"/>
+	<field name="CANTIDAD_PERSONAS" class="java.math.BigDecimal"/>
+
+	<!-- Grupo externo por Agencia (PK interna): separa reportes completos si hay agencias homónimas -->
+	<group name="grp_agencia" isStartNewPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA}]]></groupExpression>
+		<groupHeader>
+			<band height="28" splitType="Stretch">
+				<textField textAdjust="StretchHeight">
+					<reportElement mode="Opaque" x="0" y="2" width="540" height="22" backcolor="#EEF6F8" forecolor="#1A343D" uuid="80100018-1111-4000-8000-000000000018"/>
+					<box topPadding="3" leftPadding="8" bottomPadding="3" rightPadding="8">
+						<topPen lineWidth="0.5" lineColor="#AFD1D8"/>
+						<leftPen lineWidth="3.0" lineColor="#305F72"/>
+						<bottomPen lineWidth="0.5" lineColor="#AFD1D8"/>
+						<rightPen lineWidth="0.5" lineColor="#AFD1D8"/>
+					</box>
+					<textElement verticalAlignment="Middle">
+						<font fontName="DejaVu Sans" size="9.5" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA["AGENCIA CONSULTADA: " + $F{AGENCIA} + "   •   Web: " + $F{WEB_AGENCIA}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="28">
+				<textField>
+					<reportElement style="Style_SubtotalBg" x="0" y="4" width="540" height="22" uuid="80100070-1111-4000-8000-000000000070"/>
+					<textElement textAlignment="Right"/>
+					<textFieldExpression><![CDATA["Cobertura de " + $F{AGENCIA} + ": " + $V{grp_agencia_COUNT} + ($V{grp_agencia_COUNT} == 1 ? " nodo destino-paquete" : " nodos destino-paquete")]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+
+	<!-- NIVEL 1: Especialización (x=0, #1A343D) -->
+	<group name="grp_esp" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA} + "|" + $F{ESPECIALIZACION}]]></groupExpression>
+		<groupHeader>
+			<band height="28" splitType="Stretch">
+				<textField textAdjust="StretchHeight">
+					<reportElement style="Style_HeaderBg" x="0" y="6" width="540" height="22" uuid="80100020-1111-4000-8000-000000000020"/>
+					<textFieldExpression><![CDATA["NIVEL 1 • ESPECIALIZACIÓN: " + $F{ESPECIALIZACION} + " — " + $F{DESC_ESP}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+	</group>
+
+	<!-- NIVEL 2: País + Región + Continente (x=14, #305F72) -->
+	<group name="grp_pais" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA} + "|" + $F{ESPECIALIZACION} + "|" + $F{ID_PAIS}]]></groupExpression>
+		<groupHeader>
+			<band height="25" splitType="Stretch">
+				<textField textAdjust="StretchHeight">
+					<reportElement style="Style_GroupHeader" x="14" y="3" width="526" height="22" uuid="80100030-1111-4000-8000-000000000030"/>
+					<textElement><font fontName="DejaVu Sans" size="9" isBold="true"/></textElement>
+					<textFieldExpression><![CDATA["NIVEL 2 • PAÍS: " + $F{PAIS} + "   |   Región: " + $F{REGION_LABEL} + "   |   Continente: " + $F{CONTINENTE_LABEL}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+	</group>
+
+	<!-- NIVEL 3: Ciudad + descrip_turist + Mini-tabla header (x=28) -->
+	<group name="grp_ciudad" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA} + "|" + $F{ESPECIALIZACION} + "|" + $F{ID_PAIS} + "|" + $F{ID_CIUDAD}]]></groupExpression>
+		<groupHeader>
+			<band height="47" splitType="Stretch">
+				<textField textAdjust="StretchHeight">
+					<reportElement mode="Opaque" x="28" y="3" width="512" height="22" backcolor="#EEF6F8" forecolor="#1A343D" uuid="80100040-1111-4000-8000-000000000040"/>
+					<box topPadding="3" leftPadding="7" bottomPadding="3" rightPadding="6">
+						<topPen lineWidth="0.5" lineColor="#AFD1D8"/>
+						<leftPen lineWidth="3.0" lineColor="#6399A5"/>
+						<rightPen lineWidth="0.5" lineColor="#AFD1D8"/>
+					</box>
+					<textElement verticalAlignment="Middle">
+						<font fontName="DejaVu Sans" size="8.5" isItalic="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA["NIVEL 3 • CIUDAD: " + $F{CIUDAD} + " — \"" + $F{DESCRIP_TURIST} + "\""]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="28" y="25" width="234" height="20" uuid="80100042-1111-4000-8000-000000000042"/>
+					<textElement><font size="8"/></textElement>
+					<text><![CDATA[Paquete Turístico Asociado]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="262" y="25" width="144" height="20" uuid="80100043-1111-4000-8000-000000000043"/>
+					<textElement><font size="8"/></textElement>
+					<text><![CDATA[Agencia]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="406" y="25" width="60" height="20" uuid="80100044-1111-4000-8000-000000000044"/>
+					<textElement textAlignment="Center"><font size="8"/></textElement>
+					<text><![CDATA[Duración]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="466" y="25" width="74" height="20" uuid="80100045-1111-4000-8000-000000000045"/>
+					<textElement textAlignment="Center"><font size="8"/></textElement>
+					<text><![CDATA[Capacidad]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="6"/>
+		</groupFooter>
+	</group>
+
+	<pageHeader>
+		<band height="98" splitType="Stretch">
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="0" width="540" height="62" backcolor="#1A343D" uuid="80100002-1111-4000-8000-000000000002"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="62" width="540" height="4" backcolor="#6399A5" uuid="80100003-1111-4000-8000-000000000003"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle radius="3">
+				<reportElement mode="Opaque" x="456" y="10" width="74" height="42" backcolor="#305F72" uuid="80100004-1111-4000-8000-000000000004"/>
+				<graphicElement><pen lineWidth="1.0" lineColor="#6399A5"/></graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="12" y="7" width="435" height="12" uuid="80100005-1111-4000-8000-000000000005"/>
+				<text><![CDATA[ORGANIZACIÓN DE AGENCIAS DE VIAJES Y TURISMO • SBD1 GRUPO 7]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="12" y="19" width="435" height="23" uuid="80100006-1111-4000-8000-000000000006"/>
+				<text><![CDATA[Áreas de Influencia de una Agencia]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="12" y="42" width="435" height="15" uuid="80100007-1111-4000-8000-000000000007"/>
+				<textElement><font fontName="DejaVu Sans" size="8.5"/></textElement>
+				<text><![CDATA[Jerarquía de 4 niveles: Especialización → Países → Ciudades (descrip_turist) → Paquetes]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="456" y="12" width="74" height="22" uuid="80100008-1111-4000-8000-000000000008"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[R-10]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="456" y="34" width="74" height="14" uuid="80100009-1111-4000-8000-000000000009"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="7"/>
+				</textElement>
+				<text><![CDATA[Lista B • 4 Niveles]]></text>
+			</staticText>
+
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_ParamBar" x="0" y="72" width="540" height="20" uuid="80100010-1111-4000-8000-000000000010"/>
+				<textFieldExpression><![CDATA["Filtros:  Agencia = " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "(Todas)" : $P{P_NOMBRE_AGENCIA}) + "  |  Especializ. = " + ($P{P_NOMBRE_AREA_INTERES} == null || $P{P_NOMBRE_AREA_INTERES}.trim().isEmpty() ? "(Todas)" : $P{P_NOMBRE_AREA_INTERES}) + "  |  País = " + ($P{P_NOMBRE_PAIS} == null || $P{P_NOMBRE_PAIS}.trim().isEmpty() ? "(Todos)" : $P{P_NOMBRE_PAIS}) + "  |  Ciudad = " + ($P{P_NOMBRE_CIUDAD} == null || $P{P_NOMBRE_CIUDAD}.trim().isEmpty() ? "(Todas)" : $P{P_NOMBRE_CIUDAD})]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="28" y="0" width="234" height="20" uuid="80100051-1111-4000-8000-000000000051"/>
+				<textElement><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{PAQUETE}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="262" y="0" width="144" height="20" uuid="80100052-1111-4000-8000-000000000052"/>
+				<textFieldExpression><![CDATA[$F{AGENCIA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="406" y="0" width="60" height="20" uuid="80100053-1111-4000-8000-000000000053"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{DURACION_TOTAL_DIAS} + " días"]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="466" y="0" width="74" height="20" uuid="80100054-1111-4000-8000-000000000054"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{CANTIDAD_PERSONAS} == null ? "Abierto" : $F{CANTIDAD_PERSONAS} + " pers."]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+
+	<pageFooter>
+		<band height="24" splitType="Stretch">
+			<line>
+				<reportElement x="0" y="2" width="540" height="1" forecolor="#AFD1D8" uuid="80100060-1111-4000-8000-000000000060"/>
+			</line>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="0" y="6" width="380" height="16" uuid="80100061-1111-4000-8000-000000000061"/>
+				<textFieldExpression><![CDATA["Sistema de Gestión Turística — Oracle 21c XE | Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="410" y="6" width="92" height="16" uuid="80100062-1111-4000-8000-000000000062"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_MutedMeta" x="502" y="6" width="38" height="16" uuid="80100063-1111-4000-8000-000000000063"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+	<noData>
+		<band height="64">
+			<staticText>
+				<reportElement style="Style_NoDataBox" x="0" y="10" width="540" height="44" uuid="80100099-1111-4000-8000-000000000099"/>
+				<text><![CDATA[No existen áreas de influencia registradas para los criterios de filtro ingresados.]]></text>
+			</staticText>
+		</band>
+	</noData>
+</jasperReport>

@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- R-11 — Histórico de Costos y Análisis de Desempeño de Paquetes (con Gráficos) | Parte II — Lista B (Onassis Torrealba) -->
+<!-- Parámetros significativos (sin IDs) + agrupación interna por PK compuesta (agencia + paquete) y desambiguación automática en gráficos -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="R-11_historico_costos_desempeno"
+              pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="720"
+              leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36"
+              whenNoDataType="NoDataSection"
+              isSummaryWithPageHeaderAndFooter="true"
+              uuid="80110001-1111-4000-8000-000000000001">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+
+	<style name="Style_Detail_Zebra" style="Style_Detail">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{REPORT_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+
+	<style name="Style_Badge_Tarifa" style="Style_Base" mode="Opaque" backcolor="#91948C" forecolor="#FFFFFF" fontSize="7.5" isBold="true" hTextAlign="Center">
+		<box topPadding="3" leftPadding="4" bottomPadding="3" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#DCE6E9"/>
+		</box>
+		<conditionalStyle>
+			<conditionExpression><![CDATA["VIGENTE".equals($F{ESTADO_TARIFA})]]></conditionExpression>
+			<style mode="Opaque" backcolor="#1A343D" forecolor="#FFFFFF"/>
+		</conditionalStyle>
+	</style>
+
+	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_NOMBRE_PAQUETE" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) del Paquete Turístico (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_FECHA_DESDE" class="java.util.Date">
+		<parameterDescription><![CDATA[Fecha inicio mínima de vigencia (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_FECHA_HASTA" class="java.util.Date">
+		<parameterDescription><![CDATA[Fecha inicio máxima de vigencia (opcional)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+
+	<queryString language="SQL">
+		<![CDATA[SELECT
+    t.id_agencia,
+    t.agencia,
+    t.web_agencia,
+    t.id_paquete,
+    t.paquete,
+    CASE
+        WHEN COUNT(*) OVER (PARTITION BY t.paquete) > 1
+        THEN (CASE WHEN LENGTH(t.paquete) > 12 THEN SUBSTR(t.paquete, 1, 11) || '…' ELSE t.paquete END)
+             || ' (' || TO_CHAR(t.fecha_inicio, 'YY') || '-' || t.rn_hom || ')'
+        ELSE (CASE WHEN LENGTH(t.paquete) > 16 THEN SUBSTR(t.paquete, 1, 15) || '…' ELSE t.paquete END)
+    END AS etiqueta_chart,
+    t.fecha_inicio,
+    t.fecha_fin,
+    t.estado_tarifa,
+    t.cost_base_dia,
+    t.contratos_vendidos,
+    t.ingresos_usd
+FROM (
+    SELECT
+        a.id AS id_agencia,
+        a.nombre AS agencia,
+        a.pagina_web AS web_agencia,
+        p.id AS id_paquete,
+        p.nombre AS paquete,
+        hp.fecha_inicio,
+        hp.fecha_fin,
+        CASE WHEN hp.fecha_fin IS NULL THEN 'VIGENTE' ELSE 'CERRADA' END AS estado_tarifa,
+        hp.cost_base_dia,
+        COUNT(pc.nro_presupuesto) AS contratos_vendidos,
+        NVL(SUM(pc.cost_total), 0) AS ingresos_usd,
+        ROW_NUMBER() OVER (PARTITION BY p.nombre ORDER BY a.id, p.id, hp.fecha_inicio) AS rn_hom
+    FROM HIST_PRECIOS hp
+    JOIN PAQUETE_TURISTICO p
+      ON p.id = hp.id_paq_turist
+     AND p.id_agencia_viajes = hp.id_agencia_viajes
+    JOIN AGENCIAS_VIAJES a
+      ON a.id = hp.id_agencia_viajes
+    LEFT JOIN PAQUETE_CONTRATOS pc
+      ON pc.id_paq_turist = hp.id_paq_turist
+     AND pc.id_agencia_viajes = hp.id_agencia_viajes
+     AND pc.fecha_emision >= hp.fecha_inicio
+     AND (hp.fecha_fin IS NULL OR pc.fecha_emision <= hp.fecha_fin)
+    WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+      AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(p.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
+      AND ($P{P_FECHA_DESDE} IS NULL OR hp.fecha_inicio >= $P{P_FECHA_DESDE})
+      AND ($P{P_FECHA_HASTA} IS NULL OR hp.fecha_inicio <= $P{P_FECHA_HASTA})
+    GROUP BY a.id, a.nombre, a.pagina_web, p.id, p.nombre, hp.fecha_inicio, hp.fecha_fin, hp.cost_base_dia
+) t
+ORDER BY t.cost_base_dia DESC, t.fecha_inicio, t.agencia, t.paquete]]>
+	</queryString>
+
+	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
+	<field name="AGENCIA" class="java.lang.String"/>
+	<field name="WEB_AGENCIA" class="java.lang.String"/>
+	<field name="ID_PAQUETE" class="java.math.BigDecimal"/>
+	<field name="PAQUETE" class="java.lang.String"/>
+	<field name="ETIQUETA_CHART" class="java.lang.String"/>
+	<field name="FECHA_INICIO" class="java.util.Date"/>
+	<field name="FECHA_FIN" class="java.util.Date"/>
+	<field name="ESTADO_TARIFA" class="java.lang.String"/>
+	<field name="COST_BASE_DIA" class="java.math.BigDecimal"/>
+	<field name="CONTRATOS_VENDIDOS" class="java.math.BigDecimal"/>
+	<field name="INGRESOS_USD" class="java.math.BigDecimal"/>
+
+	<variable name="PROM_TARIFA" class="java.math.BigDecimal" calculation="Average">
+		<variableExpression><![CDATA[$F{COST_BASE_DIA}]]></variableExpression>
+	</variable>
+	<variable name="SUM_CONTRATOS" class="java.lang.Integer" calculation="Sum">
+		<variableExpression><![CDATA[$F{CONTRATOS_VENDIDOS}.intValue()]]></variableExpression>
+	</variable>
+	<variable name="SUM_INGRESOS" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{INGRESOS_USD}]]></variableExpression>
+	</variable>
+
+	<title>
+		<band height="132" splitType="Stretch">
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="0" width="720" height="62" backcolor="#1A343D" uuid="80110002-1111-4000-8000-000000000002"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="62" width="720" height="4" backcolor="#6399A5" uuid="80110003-1111-4000-8000-000000000003"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle radius="3">
+				<reportElement mode="Opaque" x="630" y="10" width="80" height="42" backcolor="#305F72" uuid="80110004-1111-4000-8000-000000000004"/>
+				<graphicElement><pen lineWidth="1.0" lineColor="#6399A5"/></graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="14" y="7" width="605" height="12" uuid="80110005-1111-4000-8000-000000000005"/>
+				<text><![CDATA[ORGANIZACIÓN DE AGENCIAS DE VIAJES Y TURISMO • SBD1 GRUPO 7]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="14" y="19" width="605" height="23" uuid="80110006-1111-4000-8000-000000000006"/>
+				<text><![CDATA[Histórico de Costos y Análisis de Desempeño de Paquetes]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="14" y="42" width="605" height="15" uuid="80110007-1111-4000-8000-000000000007"/>
+				<text><![CDATA[Evolución de tarifas diarias (HIST_PRECIOS), volumen de contratos vendidos e ingresos acumulados en USD]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="630" y="12" width="80" height="22" uuid="80110008-1111-4000-8000-000000000008"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[R-11]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="630" y="34" width="80" height="14" uuid="80110009-1111-4000-8000-000000000009"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="7"/>
+				</textElement>
+				<text><![CDATA[Lista B • Gráficos]]></text>
+			</staticText>
+
+			<frame>
+				<reportElement style="Style_KpiCard" x="0" y="74" width="232" height="52" uuid="80110010-1111-4000-8000-000000000010"/>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="0" width="214" height="12" uuid="80110011-1111-4000-8000-000000000011"/>
+					<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+					<text><![CDATA[TARIFA BASE DIARIA PROMEDIO]]></text>
+				</staticText>
+				<textField evaluationTime="Report">
+					<reportElement style="Style_Base" x="0" y="13" width="214" height="18" uuid="80110012-1111-4000-8000-000000000012"/>
+					<textElement><font fontName="DejaVu Sans" size="12.5" isBold="true"/></textElement>
+					<textFieldExpression><![CDATA["$ " + new java.text.DecimalFormat("#,##0.00").format($V{PROM_TARIFA}) + " / día"]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="31" width="214" height="11" uuid="80110013-1111-4000-8000-000000000013"/>
+					<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+					<text><![CDATA[Promedio en vigencias consultadas]]></text>
+				</staticText>
+			</frame>
+
+			<frame>
+				<reportElement style="Style_KpiCard" x="244" y="74" width="232" height="52" uuid="80110014-1111-4000-8000-000000000014"/>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="0" width="214" height="12" uuid="80110015-1111-4000-8000-000000000015"/>
+					<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+					<text><![CDATA[CONTRATOS VENDIDOS]]></text>
+				</staticText>
+				<textField evaluationTime="Report">
+					<reportElement style="Style_Base" x="0" y="13" width="214" height="18" uuid="80110016-1111-4000-8000-000000000016"/>
+					<textElement><font fontName="DejaVu Sans" size="13" isBold="true"/></textElement>
+					<textFieldExpression><![CDATA[$V{SUM_CONTRATOS}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_MutedMeta" x="0" y="31" width="214" height="11" uuid="80110017-1111-4000-8000-000000000017"/>
+					<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+					<text><![CDATA[Contratos emitidos en PAQUETE_CONTRATOS]]></text>
+				</staticText>
+			</frame>
+
+			<rectangle>
+				<reportElement mode="Opaque" x="488" y="74" width="232" height="52" backcolor="#1A343D" uuid="80110018-1111-4000-8000-000000000018"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="498" y="79" width="214" height="12" uuid="80110019-1111-4000-8000-000000000019"/>
+				<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+				<text><![CDATA[INGRESOS ACUMULADOS USD]]></text>
+			</staticText>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_BannerTitle" x="498" y="92" width="214" height="18" uuid="8011001a-1111-4000-8000-00000000001a"/>
+				<textElement><font fontName="DejaVu Sans" size="13" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA["$ " + new java.text.DecimalFormat("#,##0.00").format($V{SUM_INGRESOS})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="498" y="110" width="214" height="12" uuid="8011001b-1111-4000-8000-00000000001b"/>
+				<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+				<text><![CDATA[Total facturado consolidado]]></text>
+			</staticText>
+		</band>
+	</title>
+
+	<pageHeader>
+		<band height="28" splitType="Stretch">
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_ParamBar" x="0" y="2" width="720" height="20" uuid="80110020-1111-4000-8000-000000000020"/>
+				<textFieldExpression><![CDATA["Filtros:  Agencia = " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "(Todas)" : $P{P_NOMBRE_AGENCIA}) + "  |  Paquete = " + ($P{P_NOMBRE_PAQUETE} == null || $P{P_NOMBRE_PAQUETE}.trim().isEmpty() ? "(Todos)" : $P{P_NOMBRE_PAQUETE}) + "  |  Desde = " + ($P{P_FECHA_DESDE} == null ? "(Sin límite)" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_DESDE})) + "  |  Hasta = " + ($P{P_FECHA_HASTA} == null ? "(Sin límite)" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_HASTA}))]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<columnHeader>
+		<band height="24" splitType="Stretch">
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="0" y="0" width="142" height="22" uuid="80110030-1111-4000-8000-000000000030"/>
+				<text><![CDATA[Agencia de Viajes]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="142" y="0" width="146" height="22" uuid="80110031-1111-4000-8000-000000000031"/>
+				<text><![CDATA[Paquete Turístico]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="288" y="0" width="70" height="22" uuid="80110032-1111-4000-8000-000000000032"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Desde]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="358" y="0" width="70" height="22" uuid="80110033-1111-4000-8000-000000000033"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Hasta]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="428" y="0" width="64" height="22" uuid="80110034-1111-4000-8000-000000000034"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Estado]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="492" y="0" width="84" height="22" uuid="80110035-1111-4000-8000-000000000035"/>
+				<textElement textAlignment="Right"><font size="8.5"/></textElement>
+				<text><![CDATA[Tarifa/Día]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="576" y="0" width="54" height="22" uuid="80110036-1111-4000-8000-000000000036"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Contr.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="630" y="0" width="90" height="22" uuid="80110037-1111-4000-8000-000000000037"/>
+				<textElement textAlignment="Right"/>
+				<text><![CDATA[Ingresos USD]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="0" y="0" width="142" height="20" uuid="80110040-1111-4000-8000-000000000040"/>
+				<textFieldExpression><![CDATA[$F{AGENCIA}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="142" y="0" width="146" height="20" uuid="80110041-1111-4000-8000-000000000041"/>
+				<textElement><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{PAQUETE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd/MM/yyyy" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="288" y="0" width="70" height="20" uuid="80110042-1111-4000-8000-000000000042"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{FECHA_INICIO}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="358" y="0" width="70" height="20" uuid="80110043-1111-4000-8000-000000000043"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{FECHA_FIN} == null ? "Vigente" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_FIN})]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Badge_Tarifa" stretchType="ContainerHeight" x="428" y="0" width="64" height="20" uuid="80110044-1111-4000-8000-000000000044"/>
+				<textFieldExpression><![CDATA[$F{ESTADO_TARIFA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="$ #,##0.00" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="492" y="0" width="84" height="20" uuid="80110045-1111-4000-8000-000000000045"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA[$F{COST_BASE_DIA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="576" y="0" width="54" height="20" uuid="80110046-1111-4000-8000-000000000046"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{CONTRATOS_VENDIDOS}]]></textFieldExpression>
+			</textField>
+			<textField pattern="$ #,##0.00" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="630" y="0" width="90" height="20" uuid="80110047-1111-4000-8000-000000000047"/>
+				<textElement textAlignment="Right"><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{INGRESOS_USD}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+
+	<pageFooter>
+		<band height="24" splitType="Stretch">
+			<line>
+				<reportElement x="0" y="2" width="720" height="1" forecolor="#AFD1D8" uuid="80110050-1111-4000-8000-000000000050"/>
+			</line>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="0" y="6" width="520" height="16" uuid="80110051-1111-4000-8000-000000000051"/>
+				<textFieldExpression><![CDATA["Sistema de Gestión Turística — Oracle 21c XE | Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="580" y="6" width="100" height="16" uuid="80110052-1111-4000-8000-000000000052"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_MutedMeta" x="680" y="6" width="40" height="16" uuid="80110053-1111-4000-8000-000000000053"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+	<summary>
+		<band height="260" splitType="Stretch">
+			<staticText>
+				<reportElement style="Style_TotalGeneral" x="0" y="2" width="576" height="22" uuid="80110060-1111-4000-8000-000000000060"/>
+				<text><![CDATA[TOTAL CONSOLIDADO DEL PERÍODO CONSULTADO]]></text>
+			</staticText>
+			<textField>
+				<reportElement style="Style_TotalGeneral" x="576" y="2" width="54" height="22" uuid="80110061-1111-4000-8000-000000000061"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$V{SUM_CONTRATOS}]]></textFieldExpression>
+			</textField>
+			<textField pattern="$ #,##0.00">
+				<reportElement style="Style_TotalGeneral" x="630" y="2" width="90" height="22" uuid="80110062-1111-4000-8000-000000000062"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA[$V{SUM_INGRESOS}]]></textFieldExpression>
+			</textField>
+
+			<staticText>
+				<reportElement style="Style_SectionTitle" x="0" y="34" width="354" height="18" uuid="80110070-1111-4000-8000-000000000070"/>
+				<text><![CDATA[Ingresos Acumulados por Paquete (USD)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_SectionTitle" x="366" y="34" width="354" height="18" uuid="80110071-1111-4000-8000-000000000071"/>
+				<text><![CDATA[Comparativa de Tarifa Base por Día (USD)]]></text>
+			</staticText>
+
+			<barChart>
+				<chart isShowLegend="false" evaluationTime="Report">
+					<reportElement mode="Opaque" x="0" y="54" width="354" height="198" backcolor="#FFFFFF" uuid="80110072-1111-4000-8000-000000000072"/>
+					<box topPadding="4" leftPadding="4" bottomPadding="4" rightPadding="4">
+						<pen lineWidth="0.75" lineColor="#AFD1D8"/>
+					</box>
+					<chartTitle/>
+					<chartSubtitle/>
+					<chartLegend/>
+				</chart>
+				<categoryDataset>
+					<categorySeries>
+						<seriesExpression><![CDATA["Ingresos USD"]]></seriesExpression>
+						<categoryExpression><![CDATA[$F{ETIQUETA_CHART}]]></categoryExpression>
+						<valueExpression><![CDATA[$F{INGRESOS_USD}]]></valueExpression>
+					</categorySeries>
+				</categoryDataset>
+				<barPlot isShowLabels="true" isShowTickLabels="true" isShowTickMarks="true">
+					<plot backcolor="#FFFFFF" labelRotation="-32.0">
+						<seriesColor seriesOrder="0" color="#305F72"/>
+						<seriesColor seriesOrder="1" color="#6399A5"/>
+						<seriesColor seriesOrder="2" color="#1A343D"/>
+					</plot>
+					<itemLabel color="#1A343D">
+						<font fontName="DejaVu Sans" size="6.5" isBold="true"/>
+					</itemLabel>
+					<categoryAxisFormat labelRotation="-32.0">
+						<axisFormat labelColor="#1A343D" tickLabelColor="#5E6663">
+							<tickLabelFont><font fontName="DejaVu Sans" size="6.5"/></tickLabelFont>
+						</axisFormat>
+					</categoryAxisFormat>
+					<valueAxisFormat>
+						<axisFormat labelColor="#1A343D" tickLabelColor="#5E6663" tickLabelMask="$ #,##0">
+							<tickLabelFont><font fontName="DejaVu Sans" size="7"/></tickLabelFont>
+						</axisFormat>
+					</valueAxisFormat>
+					<rangeAxisMinValueExpression><![CDATA[0]]></rangeAxisMinValueExpression>
+					<rangeAxisMaxValueExpression><![CDATA[3500]]></rangeAxisMaxValueExpression>
+				</barPlot>
+			</barChart>
+
+			<lineChart>
+				<chart isShowLegend="false" evaluationTime="Report">
+					<reportElement mode="Opaque" x="366" y="54" width="354" height="198" backcolor="#FFFFFF" uuid="80110073-1111-4000-8000-000000000073"/>
+					<box topPadding="4" leftPadding="4" bottomPadding="4" rightPadding="4">
+						<pen lineWidth="0.75" lineColor="#AFD1D8"/>
+					</box>
+					<chartTitle/>
+					<chartSubtitle/>
+					<chartLegend/>
+				</chart>
+				<categoryDataset>
+					<categorySeries>
+						<seriesExpression><![CDATA["Tarifa Base / Día (USD)"]]></seriesExpression>
+						<categoryExpression><![CDATA[$F{ETIQUETA_CHART}]]></categoryExpression>
+						<valueExpression><![CDATA[$F{COST_BASE_DIA}]]></valueExpression>
+					</categorySeries>
+				</categoryDataset>
+				<linePlot isShowLines="true" isShowShapes="true">
+					<plot backcolor="#FFFFFF" labelRotation="-32.0">
+						<seriesColor seriesOrder="0" color="#1A343D"/>
+						<seriesColor seriesOrder="1" color="#6399A5"/>
+					</plot>
+					<categoryAxisFormat labelRotation="-32.0">
+						<axisFormat labelColor="#1A343D" tickLabelColor="#5E6663">
+							<tickLabelFont><font fontName="DejaVu Sans" size="6.5"/></tickLabelFont>
+						</axisFormat>
+					</categoryAxisFormat>
+					<valueAxisFormat>
+						<axisFormat labelColor="#1A343D" tickLabelColor="#5E6663" tickLabelMask="$ #,##0">
+							<tickLabelFont><font fontName="DejaVu Sans" size="7"/></tickLabelFont>
+						</axisFormat>
+					</valueAxisFormat>
+					<rangeAxisMinValueExpression><![CDATA[0]]></rangeAxisMinValueExpression>
+					<rangeAxisMaxValueExpression><![CDATA[360]]></rangeAxisMaxValueExpression>
+				</linePlot>
+			</lineChart>
+		</band>
+	</summary>
+
+	<noData>
+		<band height="64">
+			<staticText>
+				<reportElement style="Style_NoDataBox" x="0" y="10" width="720" height="44" uuid="80110099-1111-4000-8000-000000000099"/>
+				<text><![CDATA[No existen registros históricos de tarifas o contratos para los filtros seleccionados.]]></text>
+			</staticText>
+		</band>
+	</noData>
+</jasperReport>

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plantilla Base Horizontal (Landscape) — SBD1 Grupo 7 | Carta 792x612 px, márgenes 36 px -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="base_landscape_grupo7"
+              pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="720"
+              leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36"
+              whenNoDataType="NoDataSection"
+              uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7001">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+
+	<style name="Style_Detail_Zebra" style="Style_Detail">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{REPORT_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+
+	<queryString language="SQL">
+		<![CDATA[SELECT 1 AS codigo, 'Registro de muestra' AS descripcion FROM DUAL]]>
+	</queryString>
+
+	<field name="CODIGO" class="java.math.BigDecimal"/>
+	<field name="DESCRIPCION" class="java.lang.String"/>
+
+	<title>
+		<band height="72" splitType="Stretch">
+			<!-- Banner Primario #1A343D -->
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="0" width="720" height="62" backcolor="#1A343D" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7101"/>
+				<graphicElement>
+					<pen lineWidth="0.0"/>
+				</graphicElement>
+			</rectangle>
+			<!-- Franja Acento Inferior #6399A5 (4 px) -->
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="62" width="720" height="4" backcolor="#6399A5" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7102"/>
+				<graphicElement>
+					<pen lineWidth="0.0"/>
+				</graphicElement>
+			</rectangle>
+			<!-- Recuadro código R-XX -->
+			<rectangle radius="3">
+				<reportElement mode="Opaque" x="630" y="10" width="80" height="42" backcolor="#305F72" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7103"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineColor="#6399A5"/>
+				</graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="14" y="7" width="605" height="12" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7104"/>
+				<text><![CDATA[ORGANIZACIÓN DE AGENCIAS DE VIAJES Y TURISMO • SBD1 GRUPO 7]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="14" y="19" width="605" height="23" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7105"/>
+				<text><![CDATA[Título del Reporte (Plantilla Horizontal)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="14" y="42" width="605" height="15" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7106"/>
+				<text><![CDATA[Subtítulo descriptivo del reporte — Paleta Oficial Reportes_BD_2]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="630" y="12" width="80" height="22" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7107"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[R-XX]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="630" y="34" width="80" height="14" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7108"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="7"/>
+				</textElement>
+				<text><![CDATA[Grupo 7 • SBD1]]></text>
+			</staticText>
+		</band>
+	</title>
+
+	<pageHeader>
+		<band height="28" splitType="Stretch">
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_ParamBar" x="0" y="2" width="720" height="20" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7201"/>
+				<textFieldExpression><![CDATA["Parámetros aplicados: (agregar filtros activos del reporte)"]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<columnHeader>
+		<band height="24" splitType="Stretch">
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="0" y="0" width="100" height="22" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7301"/>
+				<textElement textAlignment="Center"/>
+				<text><![CDATA[Código]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_HeaderBg" x="100" y="0" width="620" height="22" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7302"/>
+				<text><![CDATA[Descripción]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="0" y="0" width="100" height="20" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7401"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{CODIGO}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="100" y="0" width="620" height="20" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7402"/>
+				<textFieldExpression><![CDATA[$F{DESCRIPCION}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+
+	<pageFooter>
+		<band height="24" splitType="Stretch">
+			<line>
+				<reportElement x="0" y="2" width="720" height="1" forecolor="#AFD1D8" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7501"/>
+			</line>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="0" y="6" width="520" height="16" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7502"/>
+				<textFieldExpression><![CDATA["Sistema de Gestión Turística — Oracle 21c XE | Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="580" y="6" width="100" height="16" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7503"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_MutedMeta" x="680" y="6" width="40" height="16" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7504"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+	<noData>
+		<band height="64">
+			<staticText>
+				<reportElement style="Style_NoDataBox" x="0" y="10" width="720" height="44" uuid="7b01b2c3-d4e5-4f60-8a1b-2c3d4e5f7601"/>
+				<text><![CDATA[No existen registros disponibles para los parámetros de consulta ingresados.]]></text>
+			</staticText>
+		</band>
+	</noData>
+</jasperReport>

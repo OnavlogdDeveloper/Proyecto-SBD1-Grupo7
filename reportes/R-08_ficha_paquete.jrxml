@@ -1,0 +1,615 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 9.0.3.final using JasperReports Library version 6.21.6-ef58807af469abb082e2f734b1e78a3c47daad18  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-08_ficha_paquete" pageWidth="612" pageHeight="792" whenNoDataType="NoDataSection" columnWidth="540" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80080001-1111-4000-8000-000000000001">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<style name="Style_Detail_Zebra" style="Style_Detail">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{grp_paquete_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+	<style name="Style_Badge_Val" style="Style_Base" mode="Opaque" forecolor="#FFFFFF" backcolor="#305F72" hTextAlign="Center" fontSize="8.5" isBold="true">
+		<box topPadding="3" leftPadding="6" bottomPadding="3" rightPadding="6"/>
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$F{PROMEDIO_VAL} == null]]></conditionExpression>
+			<style mode="Opaque" forecolor="#FFFFFF" backcolor="#91948C"/>
+		</conditionalStyle>
+	</style>
+	<style name="Style_SubTbl_Header" mode="Opaque" forecolor="#FFFFFF" backcolor="#1A343D" vTextAlign="Middle" fontName="DejaVu Sans" fontSize="8" isBold="true">
+		<box topPadding="3" leftPadding="4" bottomPadding="3" rightPadding="4"/>
+	</style>
+	<style name="Style_SubTbl_Cell" mode="Opaque" forecolor="#1A343D" backcolor="#FFFFFF" vTextAlign="Middle" fontName="DejaVu Sans" fontSize="8">
+		<box topPadding="3" leftPadding="4" bottomPadding="3" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#DCE6E9"/>
+		</box>
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{REPORT_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+	<subDataset name="DS_Servicios" uuid="80080002-1111-4000-8000-000000000002">
+		<parameter name="DS_ID_AGENCIA" class="java.math.BigDecimal"/>
+		<parameter name="DS_ID_PAQUETE" class="java.math.BigDecimal"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT
+    DECODE(ds.tipo_servicio,
+        'BOLETOS', 'Boletos',
+        'ALOJAMIENTO', 'Alojamiento',
+        'ALQ_CARROS', 'Alq. Vehículo',
+        ds.tipo_servicio) AS tipo_label,
+    CASE WHEN UPPER(TRIM(ds.comida)) = 'S' THEN 'Sí' ELSE 'No' END AS incluye_comida,
+    ds.descripcion AS desc_servicio
+FROM DET_SERVICIOS ds
+WHERE ds.id_agencia_viajes = $P{DS_ID_AGENCIA}
+  AND ds.id_paq_turist = $P{DS_ID_PAQUETE}
+ORDER BY ds.id]]>
+		</queryString>
+		<field name="TIPO_LABEL" class="java.lang.String"/>
+		<field name="INCLUYE_COMIDA" class="java.lang.String"/>
+		<field name="DESC_SERVICIO" class="java.lang.String"/>
+	</subDataset>
+	<subDataset name="DS_Salidas" uuid="80080003-1111-4000-8000-000000000003">
+		<parameter name="DS_ID_AGENCIA" class="java.math.BigDecimal"/>
+		<parameter name="DS_ID_PAQUETE" class="java.math.BigDecimal"/>
+		<queryString language="SQL">
+			<![CDATA[SELECT
+    ca.fecha_salida,
+    ca.fecha_salida + p.duracion_total_dias AS fecha_retorno,
+    NVL(ca.descripcion, 'Salida programada') AS observacion
+FROM CALENDARIO_ANUAL ca
+JOIN PAQUETE_TURISTICO p
+  ON p.id = ca.id_paq_turist
+ AND p.id_agencia_viajes = ca.id_agencia_viajes
+WHERE ca.id_agencia_viajes = $P{DS_ID_AGENCIA}
+  AND ca.id_paq_turist = $P{DS_ID_PAQUETE}
+  AND ca.fecha_salida >= TRUNC(SYSDATE)
+  AND EXTRACT(YEAR FROM ca.fecha_salida) = EXTRACT(YEAR FROM SYSDATE)
+ORDER BY ca.fecha_salida]]>
+		</queryString>
+		<field name="FECHA_SALIDA" class="java.util.Date"/>
+		<field name="FECHA_RETORNO" class="java.util.Date"/>
+		<field name="OBSERVACION" class="java.lang.String"/>
+	</subDataset>
+	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas)]]></parameterDescription>
+		<defaultValueExpression><![CDATA["Tour Operadora Andina"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_NOMBRE_PAQUETE" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) del Paquete Turístico (opcional; vacío = todos)]]></parameterDescription>
+		<defaultValueExpression><![CDATA["Trekking Machu Picchu"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_TASA_EUR" class="java.math.BigDecimal">
+		<parameterDescription><![CDATA[Tasa de conversión USD a EUR (regla RI-02)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[new java.math.BigDecimal("0.92")]]></defaultValueExpression>
+	</parameter>
+	<queryString language="SQL">
+		<![CDATA[SELECT
+    p.id AS id_paquete,
+    p.id_agencia_viajes,
+    p.nombre AS paquete,
+    NVL(p.descripcion, 'Paquete turístico integral') AS desc_paquete,
+    a.nombre AS agencia,
+    a.pagina_web AS web_agencia,
+    p.duracion_total_dias,
+    p.cantidad_personas,
+    NVL((SELECT LISTAGG(ai.nombre, ' • ') WITHIN GROUP (ORDER BY ai.nombre)
+         FROM ESPECIALIZACION_DETALLE ed
+         JOIN AREAS_INTERES ai ON ai.id = ed.id_especializacion
+         WHERE ed.id_paquete_turistico = p.id
+           AND ed.id_agencia_viajes = p.id_agencia_viajes), 'General') AS especializaciones,
+    (SELECT ROUND(AVG(vv.valor), 2)
+     FROM VALORACION_VIAJES vv
+     WHERE vv.id_paq_turistico = p.id
+       AND vv.id_agencia_vjes = p.id_agencia_viajes) AS promedio_val,
+    (SELECT COUNT(vv.valor)
+     FROM VALORACION_VIAJES vv
+     WHERE vv.id_paq_turistico = p.id
+       AND vv.id_agencia_vjes = p.id_agencia_viajes) AS total_val,
+    hp.cost_base_dia,
+    CASE WHEN hp.fecha_fin IS NULL AND hp.cost_base_dia IS NOT NULL THEN 'Tarifa vigente'
+         WHEN hp.cost_base_dia IS NOT NULL THEN 'Última tarifa registrada'
+         ELSE 'Sin tarifa registrada' END AS estado_tarifa,
+    ROUND(hp.cost_base_dia * p.duracion_total_dias, 2) AS costo_total_usd,
+    fn_ri02_convertir_usd_eur(p.id, p.id_agencia_viajes, ROUND(hp.cost_base_dia * p.duracion_total_dias, 2), NVL($P{P_TASA_EUR}, 0.92)) AS costo_total_eur,
+    vw.orden_visita,
+    TO_NUMBER(REPLACE(UPPER(vw.orden_visita), 'PARADA #', '')) AS secuencia_num,
+    vw.estadia,
+    vw.ciudad,
+    vw.descripcion_ciudad,
+    vw.pais,
+    vw.region_turistica,
+    vw.continente
+FROM VW_ITINERARIO_DETALLADO vw
+JOIN PAQUETE_TURISTICO p
+  ON p.id = vw.id_paquete
+ AND p.id_agencia_viajes = vw.id_agencia_viajes
+JOIN AGENCIAS_VIAJES a
+  ON a.id = p.id_agencia_viajes
+LEFT JOIN (
+    SELECT id_agencia_viajes, id_paq_turist, cost_base_dia, fecha_fin,
+           ROW_NUMBER() OVER (
+               PARTITION BY id_agencia_viajes, id_paq_turist
+               ORDER BY CASE WHEN fecha_fin IS NULL THEN 0 ELSE 1 END, fecha_inicio DESC
+           ) AS rn
+    FROM HIST_PRECIOS
+) hp
+  ON hp.id_agencia_viajes = p.id_agencia_viajes
+ AND hp.id_paq_turist = p.id
+ AND hp.rn = 1
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(p.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
+ORDER BY a.nombre, a.id, p.nombre, p.id, TO_NUMBER(REPLACE(UPPER(vw.orden_visita), 'PARADA #', ''))]]>
+	</queryString>
+	<field name="ID_PAQUETE" class="java.math.BigDecimal"/>
+	<field name="ID_AGENCIA_VIAJES" class="java.math.BigDecimal"/>
+	<field name="PAQUETE" class="java.lang.String"/>
+	<field name="DESC_PAQUETE" class="java.lang.String"/>
+	<field name="AGENCIA" class="java.lang.String"/>
+	<field name="WEB_AGENCIA" class="java.lang.String"/>
+	<field name="DURACION_TOTAL_DIAS" class="java.math.BigDecimal"/>
+	<field name="CANTIDAD_PERSONAS" class="java.math.BigDecimal"/>
+	<field name="ESPECIALIZACIONES" class="java.lang.String"/>
+	<field name="PROMEDIO_VAL" class="java.math.BigDecimal"/>
+	<field name="TOTAL_VAL" class="java.math.BigDecimal"/>
+	<field name="COST_BASE_DIA" class="java.math.BigDecimal"/>
+	<field name="ESTADO_TARIFA" class="java.lang.String"/>
+	<field name="COSTO_TOTAL_USD" class="java.math.BigDecimal"/>
+	<field name="COSTO_TOTAL_EUR" class="java.math.BigDecimal"/>
+	<field name="ORDEN_VISITA" class="java.lang.String"/>
+	<field name="SECUENCIA_NUM" class="java.math.BigDecimal"/>
+	<field name="ESTADIA" class="java.lang.String"/>
+	<field name="CIUDAD" class="java.lang.String"/>
+	<field name="DESCRIPCION_CIUDAD" class="java.lang.String"/>
+	<field name="PAIS" class="java.lang.String"/>
+	<field name="REGION_TURISTICA" class="java.lang.String"/>
+	<field name="CONTINENTE" class="java.lang.String"/>
+	<group name="grp_paquete" isStartNewPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA_VIAJES} + "-" + $F{ID_PAQUETE}]]></groupExpression>
+		<groupHeader>
+			<band height="164" splitType="Stretch">
+				<rectangle radius="3">
+					<reportElement mode="Opaque" x="0" y="2" width="540" height="46" backcolor="#EEF6F8" uuid="80080010-1111-4000-8000-000000000010"/>
+					<graphicElement>
+						<pen lineWidth="0.75" lineColor="#AFD1D8"/>
+					</graphicElement>
+				</rectangle>
+				<textField textAdjust="StretchHeight">
+					<reportElement style="Style_Base" x="10" y="6" width="380" height="18" forecolor="#1A343D" uuid="80080011-1111-4000-8000-000000000011"/>
+					<textElement verticalAlignment="Middle">
+						<font fontName="DejaVu Sans" size="12" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{PAQUETE} + " — " + $F{DESC_PAQUETE}]]></textFieldExpression>
+				</textField>
+				<textField textAdjust="StretchHeight">
+					<reportElement style="Style_MutedMeta" x="10" y="27" width="380" height="16" uuid="80080012-1111-4000-8000-000000000012"/>
+					<textFieldExpression><![CDATA["Agencia: " + $F{AGENCIA} + " (" + $F{WEB_AGENCIA} + ")  •  " + $F{ESPECIALIZACIONES}]]></textFieldExpression>
+				</textField>
+				<textField>
+					<reportElement style="Style_Badge_Val" x="398" y="13" width="132" height="24" uuid="80080013-1111-4000-8000-000000000013"/>
+					<textFieldExpression><![CDATA[$F{PROMEDIO_VAL} == null ? "Sin valoraciones" : "★ " + new java.text.DecimalFormat("0.00").format($F{PROMEDIO_VAL}) + " / 10 (" + $F{TOTAL_VAL} + " op.)"]]></textFieldExpression>
+				</textField>
+				<frame>
+					<reportElement style="Style_KpiCard" x="0" y="56" width="129" height="54" uuid="80080020-1111-4000-8000-000000000020"/>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="0" width="115" height="12" uuid="80080021-1111-4000-8000-000000000021"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="7" isBold="true"/>
+						</textElement>
+						<text><![CDATA[DURACIÓN TOTAL]]></text>
+					</staticText>
+					<textField>
+						<reportElement style="Style_Base" x="0" y="13" width="115" height="18" uuid="80080022-1111-4000-8000-000000000022"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="12" isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$F{DURACION_TOTAL_DIAS} + " días"]]></textFieldExpression>
+					</textField>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="32" width="115" height="11" uuid="80080023-1111-4000-8000-000000000023"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="7"/>
+						</textElement>
+						<text><![CDATA[Duración del circuito]]></text>
+					</staticText>
+				</frame>
+				<frame>
+					<reportElement style="Style_KpiCard" x="137" y="56" width="129" height="54" uuid="80080024-1111-4000-8000-000000000024"/>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="0" width="115" height="12" uuid="80080025-1111-4000-8000-000000000025"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="7" isBold="true"/>
+						</textElement>
+						<text><![CDATA[CAPACIDAD MÁX.]]></text>
+					</staticText>
+					<textField>
+						<reportElement style="Style_Base" x="0" y="13" width="115" height="18" uuid="80080026-1111-4000-8000-000000000026"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="11.5" isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$F{CANTIDAD_PERSONAS} == null ? "Cupo abierto" : $F{CANTIDAD_PERSONAS} + " personas"]]></textFieldExpression>
+					</textField>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="32" width="115" height="11" uuid="80080027-1111-4000-8000-000000000027"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="7"/>
+						</textElement>
+						<text><![CDATA[Cupo máximo por salida]]></text>
+					</staticText>
+				</frame>
+				<rectangle>
+					<reportElement mode="Opaque" x="274" y="56" width="129" height="54" backcolor="#1A343D" uuid="80080028-1111-4000-8000-000000000028"/>
+					<graphicElement>
+						<pen lineWidth="0.0"/>
+					</graphicElement>
+				</rectangle>
+				<staticText>
+					<reportElement style="Style_BannerKicker" x="282" y="61" width="115" height="12" uuid="80080029-1111-4000-8000-000000000029"/>
+					<textElement>
+						<font fontName="DejaVu Sans" size="7" isBold="true"/>
+					</textElement>
+					<text><![CDATA[COSTO ESTIMADO USD]]></text>
+				</staticText>
+				<textField>
+					<reportElement style="Style_BannerTitle" x="282" y="74" width="115" height="18" uuid="80080030-1111-4000-8000-000000000030"/>
+					<textElement>
+						<font fontName="DejaVu Sans" size="12" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{COSTO_TOTAL_USD} == null ? "N/D" : "$ " + new java.text.DecimalFormat("#,##0.00").format($F{COSTO_TOTAL_USD})]]></textFieldExpression>
+				</textField>
+				<textField>
+					<reportElement style="Style_BannerSubtitle" x="282" y="93" width="115" height="12" uuid="80080031-1111-4000-8000-000000000031"/>
+					<textElement>
+						<font fontName="DejaVu Sans" size="7"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{COST_BASE_DIA} == null ? $F{ESTADO_TARIFA} : "$ " + new java.text.DecimalFormat("#,##0.00").format($F{COST_BASE_DIA}) + "/día • " + $F{ESTADO_TARIFA}]]></textFieldExpression>
+				</textField>
+				<frame>
+					<reportElement mode="Opaque" x="411" y="56" width="129" height="54" backcolor="#EEF6F8" uuid="80080032-1111-4000-8000-000000000032"/>
+					<box topPadding="5" leftPadding="8" bottomPadding="5" rightPadding="6">
+						<topPen lineWidth="0.5" lineColor="#AFD1D8"/>
+						<leftPen lineWidth="3.0" lineColor="#6399A5"/>
+						<bottomPen lineWidth="0.5" lineColor="#AFD1D8"/>
+						<rightPen lineWidth="0.5" lineColor="#AFD1D8"/>
+					</box>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="0" width="113" height="12" uuid="80080033-1111-4000-8000-000000000033"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="7" isBold="true"/>
+						</textElement>
+						<text><![CDATA[EQUIVALENTE EUR (RI-02)]]></text>
+					</staticText>
+					<textField>
+						<reportElement style="Style_Base" x="0" y="13" width="113" height="18" forecolor="#305F72" uuid="80080034-1111-4000-8000-000000000034"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="11" isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$F{COSTO_TOTAL_EUR} == null ? "No aplica" : "€ " + new java.text.DecimalFormat("#,##0.00").format($F{COSTO_TOTAL_EUR})]]></textFieldExpression>
+					</textField>
+					<textField>
+						<reportElement style="Style_MutedMeta" x="0" y="32" width="113" height="11" uuid="80080035-1111-4000-8000-000000000035"/>
+						<textElement>
+							<font fontName="DejaVu Sans" size="7"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$F{COSTO_TOTAL_EUR} == null ? "Sin destinos en UE" : "Tasa " + $P{P_TASA_EUR} + " (Destino UE)"]]></textFieldExpression>
+					</textField>
+				</frame>
+				<staticText>
+					<reportElement style="Style_SectionTitle" x="0" y="118" width="400" height="18" uuid="80080040-1111-4000-8000-000000000040"/>
+					<text><![CDATA[Itinerario Detallado por Secuencia (VW_ITINERARIO_DETALLADO)]]></text>
+				</staticText>
+				<textField>
+					<reportElement style="Style_MutedMeta" x="410" y="118" width="130" height="18" uuid="80080041-1111-4000-8000-000000000041"/>
+					<textElement textAlignment="Right">
+						<font fontName="DejaVu Sans" size="8" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA["Total: " + $F{DURACION_TOTAL_DIAS} + " días"]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="0" y="140" width="66" height="22" uuid="80080042-1111-4000-8000-000000000042"/>
+					<textElement textAlignment="Center"/>
+					<text><![CDATA[Orden]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="66" y="140" width="84" height="22" uuid="80080043-1111-4000-8000-000000000043"/>
+					<text><![CDATA[Ciudad]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="150" y="140" width="128" height="22" uuid="80080044-1111-4000-8000-000000000044"/>
+					<text><![CDATA[País / Continente]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="278" y="140" width="52" height="22" uuid="80080045-1111-4000-8000-000000000045"/>
+					<textElement textAlignment="Center"/>
+					<text><![CDATA[Estadía]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="330" y="140" width="210" height="22" uuid="80080046-1111-4000-8000-000000000046"/>
+					<text><![CDATA[Descripción Turística]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="168" splitType="Stretch">
+				<staticText>
+					<reportElement style="Style_SectionTitle" x="0" y="12" width="264" height="18" uuid="80080070-1111-4000-8000-000000000070"/>
+					<text><![CDATA[Servicios Incluidos (DET_SERVICIOS)]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_SectionTitle" x="276" y="12" width="264" height="18" uuid="80080071-1111-4000-8000-000000000071"/>
+					<text><![CDATA[Salidas Año en Curso (CALENDARIO_ANUAL)]]></text>
+				</staticText>
+				<componentElement>
+					<reportElement x="0" y="34" width="264" height="72" uuid="80080072-1111-4000-8000-000000000072"/>
+					<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" whenNoDataType="NoDataCell">
+						<datasetRun subDataset="DS_Servicios" uuid="80080073-1111-4000-8000-000000000073">
+							<datasetParameter name="DS_ID_AGENCIA">
+								<datasetParameterExpression><![CDATA[$F{ID_AGENCIA_VIAJES}]]></datasetParameterExpression>
+							</datasetParameter>
+							<datasetParameter name="DS_ID_PAQUETE">
+								<datasetParameterExpression><![CDATA[$F{ID_PAQUETE}]]></datasetParameterExpression>
+							</datasetParameter>
+							<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+						</datasetRun>
+						<jr:column width="78" uuid="80080075-1111-4000-8000-000000000075">
+							<jr:columnHeader height="20">
+								<staticText>
+									<reportElement style="Style_SubTbl_Header" x="0" y="0" width="78" height="20" uuid="80080076-1111-4000-8000-000000000076"/>
+									<text><![CDATA[Tipo]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="20">
+								<textField textAdjust="StretchHeight">
+									<reportElement style="Style_SubTbl_Cell" x="0" y="0" width="78" height="20" uuid="80080077-1111-4000-8000-000000000077"/>
+									<textElement>
+										<font isBold="true"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$F{TIPO_LABEL}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:column width="46" uuid="80080078-1111-4000-8000-000000000078">
+							<jr:columnHeader height="20">
+								<staticText>
+									<reportElement style="Style_SubTbl_Header" x="0" y="0" width="46" height="20" uuid="80080079-1111-4000-8000-000000000079"/>
+									<textElement textAlignment="Center"/>
+									<text><![CDATA[Comida]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="20">
+								<textField>
+									<reportElement style="Style_SubTbl_Cell" x="0" y="0" width="46" height="20" uuid="8008007a-1111-4000-8000-00000000007a"/>
+									<textElement textAlignment="Center"/>
+									<textFieldExpression><![CDATA[$F{INCLUYE_COMIDA}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:column width="140" uuid="8008007b-1111-4000-8000-00000000007b">
+							<jr:columnHeader height="20">
+								<staticText>
+									<reportElement style="Style_SubTbl_Header" x="0" y="0" width="140" height="20" uuid="8008007c-1111-4000-8000-00000000007c"/>
+									<text><![CDATA[Descripción]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="20">
+								<textField textAdjust="StretchHeight">
+									<reportElement style="Style_SubTbl_Cell" x="0" y="0" width="140" height="20" uuid="8008007d-1111-4000-8000-00000000007d"/>
+									<textFieldExpression><![CDATA[$F{DESC_SERVICIO}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:noData height="24">
+							<staticText>
+								<reportElement style="Style_MutedMeta" x="0" y="0" width="264" height="24" uuid="80080074-1111-4000-8000-000000000074"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font isItalic="true"/>
+								</textElement>
+								<text><![CDATA[Sin servicios detallados registrados.]]></text>
+							</staticText>
+						</jr:noData>
+					</jr:table>
+				</componentElement>
+				<componentElement>
+					<reportElement x="276" y="34" width="264" height="72" uuid="80080080-1111-4000-8000-000000000080"/>
+					<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" whenNoDataType="NoDataCell">
+						<datasetRun subDataset="DS_Salidas" uuid="80080081-1111-4000-8000-000000000081">
+							<datasetParameter name="DS_ID_AGENCIA">
+								<datasetParameterExpression><![CDATA[$F{ID_AGENCIA_VIAJES}]]></datasetParameterExpression>
+							</datasetParameter>
+							<datasetParameter name="DS_ID_PAQUETE">
+								<datasetParameterExpression><![CDATA[$F{ID_PAQUETE}]]></datasetParameterExpression>
+							</datasetParameter>
+							<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+						</datasetRun>
+						<jr:column width="62" uuid="80080083-1111-4000-8000-000000000083">
+							<jr:columnHeader height="20">
+								<staticText>
+									<reportElement style="Style_SubTbl_Header" x="0" y="0" width="62" height="20" uuid="80080084-1111-4000-8000-000000000084"/>
+									<textElement textAlignment="Center"/>
+									<text><![CDATA[Salida]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="20">
+								<textField pattern="dd/MM/yyyy">
+									<reportElement style="Style_SubTbl_Cell" x="0" y="0" width="62" height="20" uuid="80080085-1111-4000-8000-000000000085"/>
+									<textElement textAlignment="Center"/>
+									<textFieldExpression><![CDATA[$F{FECHA_SALIDA}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:column width="62" uuid="80080086-1111-4000-8000-000000000086">
+							<jr:columnHeader height="20">
+								<staticText>
+									<reportElement style="Style_SubTbl_Header" x="0" y="0" width="62" height="20" uuid="80080087-1111-4000-8000-000000000087"/>
+									<textElement textAlignment="Center"/>
+									<text><![CDATA[Retorno]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="20">
+								<textField pattern="dd/MM/yyyy">
+									<reportElement style="Style_SubTbl_Cell" x="0" y="0" width="62" height="20" uuid="80080088-1111-4000-8000-000000000088"/>
+									<textElement textAlignment="Center"/>
+									<textFieldExpression><![CDATA[$F{FECHA_RETORNO}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:column width="140" uuid="80080089-1111-4000-8000-000000000089">
+							<jr:columnHeader height="20">
+								<staticText>
+									<reportElement style="Style_SubTbl_Header" x="0" y="0" width="140" height="20" uuid="8008008a-1111-4000-8000-00000000008a"/>
+									<text><![CDATA[Observación]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="20">
+								<textField textAdjust="StretchHeight">
+									<reportElement style="Style_SubTbl_Cell" x="0" y="0" width="140" height="20" uuid="8008008b-1111-4000-8000-00000000008b"/>
+									<textFieldExpression><![CDATA[$F{OBSERVACION}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:noData height="24">
+							<staticText>
+								<reportElement style="Style_MutedMeta" x="0" y="0" width="264" height="24" uuid="80080082-1111-4000-8000-000000000082"/>
+								<textElement textAlignment="Center" verticalAlignment="Middle">
+									<font isItalic="true"/>
+								</textElement>
+								<text><![CDATA[Sin salidas vigentes programadas en el año en curso.]]></text>
+							</staticText>
+						</jr:noData>
+					</jr:table>
+				</componentElement>
+				<staticText>
+					<reportElement positionType="Float" mode="Opaque" x="0" y="118" width="540" height="40" forecolor="#305F72" backcolor="#EEF6F8" uuid="80080090-1111-4000-8000-000000000090"/>
+					<box topPadding="5" leftPadding="8" bottomPadding="5" rightPadding="8">
+						<topPen lineWidth="0.5" lineColor="#AFD1D8"/>
+						<leftPen lineWidth="3.0" lineColor="#6399A5"/>
+						<bottomPen lineWidth="0.5" lineColor="#AFD1D8"/>
+						<rightPen lineWidth="0.5" lineColor="#AFD1D8"/>
+					</box>
+					<textElement verticalAlignment="Middle">
+						<font fontName="DejaVu Sans" size="7.5" isItalic="true"/>
+					</textElement>
+					<text><![CDATA[Regla RI-02 (Conversión EUR — fn_ri02_convertir_usd_eur): El equivalente en euros se calcula invocando la función PL/SQL fn_ri02_convertir_usd_eur únicamente cuando al menos un destino del itinerario pertenece a Europa / Unión Europea ('EU'/'EUR'); en caso contrario se muestra "No aplica". Si existen homónimos, cada paquete se presenta en su propia ficha.]]></text>
+				</staticText>
+			</band>
+		</groupFooter>
+	</group>
+	<pageHeader>
+		<band height="98" splitType="Stretch">
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="0" width="540" height="62" backcolor="#1A343D" uuid="80080004-1111-4000-8000-000000000004"/>
+				<graphicElement>
+					<pen lineWidth="0.0"/>
+				</graphicElement>
+			</rectangle>
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="62" width="540" height="4" backcolor="#6399A5" uuid="80080005-1111-4000-8000-000000000005"/>
+				<graphicElement>
+					<pen lineWidth="0.0"/>
+				</graphicElement>
+			</rectangle>
+			<rectangle radius="3">
+				<reportElement mode="Opaque" x="456" y="10" width="74" height="42" backcolor="#305F72" uuid="80080006-1111-4000-8000-000000000006"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineColor="#6399A5"/>
+				</graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="12" y="7" width="435" height="12" uuid="80080007-1111-4000-8000-000000000007"/>
+				<text><![CDATA[ORGANIZACIÓN DE AGENCIAS DE VIAJES Y TURISMO • SBD1 GRUPO 7]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="12" y="19" width="435" height="23" uuid="80080008-1111-4000-8000-000000000008"/>
+				<textElement>
+					<font fontName="DejaVu Sans" size="14" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Ficha e Itinerario Detallado de Paquete Turístico]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="12" y="42" width="435" height="15" uuid="80080009-1111-4000-8000-000000000009"/>
+				<textElement>
+					<font fontName="DejaVu Sans" size="8.5"/>
+				</textElement>
+				<text><![CDATA[Consulta pre-venta: itinerario, descripción turística, servicios, tarifa USD/EUR y salidas]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="456" y="12" width="74" height="22" uuid="8008000a-1111-4000-8000-00000000000a"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[R-08]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="456" y="34" width="74" height="14" uuid="8008000b-1111-4000-8000-00000000000b"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="7"/>
+				</textElement>
+				<text><![CDATA[Pre-Venta]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_ParamBar" x="0" y="72" width="540" height="20" uuid="8008000c-1111-4000-8000-00000000000c"/>
+				<textFieldExpression><![CDATA["Filtros:  Agencia = " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "(Todas)" : $P{P_NOMBRE_AGENCIA}) + "   |   Paquete = " + ($P{P_NOMBRE_PAQUETE} == null || $P{P_NOMBRE_PAQUETE}.trim().isEmpty() ? "(Todos)" : $P{P_NOMBRE_PAQUETE}) + "   |   Tasa EUR = " + $P{P_TASA_EUR}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="22" splitType="Stretch">
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="0" y="0" width="66" height="22" uuid="80080050-1111-4000-8000-000000000050"/>
+				<textElement textAlignment="Center">
+					<font fontName="DejaVu Sans" size="8.5" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ORDEN_VISITA}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="66" y="0" width="84" height="22" uuid="80080051-1111-4000-8000-000000000051"/>
+				<textElement>
+					<font fontName="DejaVu Sans" size="8.5" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CIUDAD}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="150" y="0" width="128" height="22" uuid="80080052-1111-4000-8000-000000000052"/>
+				<textFieldExpression><![CDATA[$F{PAIS} + " (" + $F{CONTINENTE} + ")"]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="278" y="0" width="52" height="22" uuid="80080053-1111-4000-8000-000000000053"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{ESTADIA}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="330" y="0" width="210" height="22" uuid="80080054-1111-4000-8000-000000000054"/>
+				<textFieldExpression><![CDATA[$F{DESCRIPCION_CIUDAD}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="24" splitType="Stretch">
+			<line>
+				<reportElement x="0" y="2" width="540" height="1" forecolor="#AFD1D8" uuid="80080060-1111-4000-8000-000000000060"/>
+			</line>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="0" y="6" width="380" height="16" uuid="80080061-1111-4000-8000-000000000061"/>
+				<textFieldExpression><![CDATA["Sistema de Gestión Turística — Oracle 21c XE | Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="410" y="6" width="92" height="16" uuid="80080062-1111-4000-8000-000000000062"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_MutedMeta" x="502" y="6" width="38" height="16" uuid="80080063-1111-4000-8000-000000000063"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+	<noData>
+		<band height="64">
+			<staticText>
+				<reportElement style="Style_NoDataBox" x="0" y="10" width="540" height="44" uuid="80080099-1111-4000-8000-000000000099"/>
+				<text><![CDATA[No se encontró ningún paquete turístico ni itinerario que coincida con los nombres ingresados.]]></text>
+			</staticText>
+		</band>
+	</noData>
+</jasperReport>

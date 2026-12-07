@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- R-13 — Control de Viajes Concluidos Pendientes de Valoración (Ventana de 15 Días) | Parte II — Lista B (Onassis Torrealba) -->
+<!-- Parámetros significativos (sin IDs): P_NOMBRE_AGENCIA y P_FECHA_CORTE + separación por Agencia (PK interna) en páginas independientes para homónimos -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="R-13_viajes_pendientes_valoracion"
+              pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="720"
+              leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36"
+              whenNoDataType="NoDataSection"
+              uuid="80130001-1111-4000-8000-000000000001">
+	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
+	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
+	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+
+	<style name="Style_Detail_Zebra" style="Style_Detail">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{grp_contrato_COUNT} % 2 == 0]]></conditionExpression>
+			<style mode="Opaque" backcolor="#EEF6F8"/>
+		</conditionalStyle>
+	</style>
+
+	<style name="Style_Badge_Prioridad" style="Style_Base" mode="Opaque" backcolor="#6399A5" forecolor="#FFFFFF" fontSize="7.5" isBold="true" hTextAlign="Center">
+		<box topPadding="3" leftPadding="4" bottomPadding="3" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#DCE6E9"/>
+		</box>
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$F{DIAS_SIN_VALORAR}.intValue() > 25]]></conditionExpression>
+			<style mode="Opaque" backcolor="#1A343D" forecolor="#FFFFFF"/>
+		</conditionalStyle>
+	</style>
+
+	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
+		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_FECHA_CORTE" class="java.util.Date">
+		<parameterDescription><![CDATA[Fecha de corte para evaluar la ventana de 15 días (opcional; NULL = SYSDATE)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+	</parameter>
+
+	<queryString language="SQL">
+		<![CDATA[SELECT
+    pc.nro_presupuesto,
+    pc.id_paq_turist,
+    'PRES-' || LPAD(pc.nro_presupuesto, 4, '0') AS cod_presupuesto,
+    'FAC-' || LPAD(pc.nro_factura, 4, '0') AS cod_factura,
+    a.id AS id_agencia,
+    a.nombre AS agencia,
+    a.pagina_web AS web_agencia,
+    p.nombre AS paquete,
+    pc.fecha_salida,
+    pc.fecha_salida + p.duracion_total_dias AS fecha_retorno,
+    TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), TRUNC(SYSDATE)) - (pc.fecha_salida + p.duracion_total_dias)) AS dias_sin_valorar,
+    v.id_general AS id_viajero,
+    TRIM(v.primer_nombre || ' ' || NVL(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido) AS nombre_viajero,
+    DECODE(v.genero, 'F', 'Femenino', 'M', 'Masculino', v.genero) AS genero_label,
+    TRUNC(MONTHS_BETWEEN(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE), v.fecha_nacimiento) / 12) AS edad,
+    NVL2(rp.nro_viajero, 'VJR-' || LPAD(rp.nro_viajero, 3, '0'), 'Sin registro') AS nro_reg_viajero
+FROM PAQUETE_CONTRATOS pc
+JOIN PAQUETE_TURISTICO p
+  ON p.id = pc.id_paq_turist
+ AND p.id_agencia_viajes = pc.id_agencia_viajes
+JOIN AGENCIAS_VIAJES a
+  ON a.id = pc.id_agencia_viajes
+JOIN DET_PASAJEROS dp
+  ON dp.id_pqte_contr = pc.nro_presupuesto
+ AND dp.id_pqte_turist = pc.id_paq_turist
+ AND dp.id_agen_vje = pc.id_agencia_viajes
+JOIN VIAJEROS v
+  ON v.id_general = dp.id_vjro
+LEFT JOIN REG_PASAJEROS rp
+  ON rp.id_viajero = v.id_general
+ AND rp.id_agen_viaje = pc.id_agencia_viajes
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND (pc.fecha_salida + p.duracion_total_dias + 15) <= TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE))
+  AND NOT EXISTS (
+      SELECT 1
+      FROM VALORACION_VIAJES vv
+      WHERE vv.id_paq_cont = pc.nro_presupuesto
+        AND vv.id_paq_turistico = pc.id_paq_turist
+        AND vv.id_agencia_vjes = pc.id_agencia_viajes
+  )
+ORDER BY a.nombre, a.id, dias_sin_valorar DESC, pc.nro_presupuesto, v.primer_apellido, v.primer_nombre]]>
+	</queryString>
+
+	<field name="NRO_PRESUPUESTO" class="java.math.BigDecimal"/>
+	<field name="ID_PAQ_TURIST" class="java.math.BigDecimal"/>
+	<field name="COD_PRESUPUESTO" class="java.lang.String"/>
+	<field name="COD_FACTURA" class="java.lang.String"/>
+	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
+	<field name="AGENCIA" class="java.lang.String"/>
+	<field name="WEB_AGENCIA" class="java.lang.String"/>
+	<field name="PAQUETE" class="java.lang.String"/>
+	<field name="FECHA_SALIDA" class="java.util.Date"/>
+	<field name="FECHA_RETORNO" class="java.util.Date"/>
+	<field name="DIAS_SIN_VALORAR" class="java.math.BigDecimal"/>
+	<field name="ID_VIAJERO" class="java.math.BigDecimal"/>
+	<field name="NOMBRE_VIAJERO" class="java.lang.String"/>
+	<field name="GENERO_LABEL" class="java.lang.String"/>
+	<field name="EDAD" class="java.math.BigDecimal"/>
+	<field name="NRO_REG_VIAJERO" class="java.lang.String"/>
+
+	<variable name="AG_CONTRATOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="DistinctCount">
+		<variableExpression><![CDATA[$F{ID_AGENCIA} + "-" + $F{ID_PAQ_TURIST} + "-" + $F{NRO_PRESUPUESTO}]]></variableExpression>
+	</variable>
+	<variable name="AG_VIAJEROS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Count">
+		<variableExpression><![CDATA[$F{ID_VIAJERO}]]></variableExpression>
+	</variable>
+
+	<!-- Grupo externo por Agencia (PK interna): si hay agencias homónimas, genera un reporte independiente por cada una -->
+	<group name="grp_agencia" isStartNewPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA}]]></groupExpression>
+		<groupHeader>
+			<band height="84" splitType="Stretch">
+				<textField>
+					<reportElement style="Style_SectionTitle" x="0" y="2" width="720" height="20" uuid="8013001c-1111-4000-8000-00000000001c"/>
+					<textFieldExpression><![CDATA["Agencia: " + $F{AGENCIA} + "   (" + $F{WEB_AGENCIA} + ")"]]></textFieldExpression>
+				</textField>
+
+				<rectangle>
+					<reportElement mode="Opaque" x="0" y="26" width="232" height="52" backcolor="#1A343D" uuid="80130010-1111-4000-8000-000000000010"/>
+					<graphicElement><pen lineWidth="0.0"/></graphicElement>
+				</rectangle>
+				<staticText>
+					<reportElement style="Style_BannerKicker" x="10" y="31" width="214" height="12" uuid="80130011-1111-4000-8000-000000000011"/>
+					<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+					<text><![CDATA[CONTRATOS SIN VALORAR]]></text>
+				</staticText>
+				<textField evaluationTime="Group" evaluationGroup="grp_agencia">
+					<reportElement style="Style_BannerTitle" x="10" y="44" width="214" height="18" uuid="80130012-1111-4000-8000-000000000012"/>
+					<textElement><font fontName="DejaVu Sans" size="13" isBold="true"/></textElement>
+					<textFieldExpression><![CDATA[$V{AG_CONTRATOS} + ($V{AG_CONTRATOS} == 1 ? " contrato" : " contratos")]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_BannerSubtitle" x="10" y="62" width="214" height="12" uuid="80130013-1111-4000-8000-000000000013"/>
+					<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+					<text><![CDATA[Con >= 15 días de concluidos]]></text>
+				</staticText>
+
+				<frame>
+					<reportElement style="Style_KpiCard" x="244" y="26" width="232" height="52" uuid="80130014-1111-4000-8000-000000000014"/>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="0" width="214" height="12" uuid="80130015-1111-4000-8000-000000000015"/>
+						<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+						<text><![CDATA[VIAJEROS POR CONTACTAR]]></text>
+					</staticText>
+					<textField evaluationTime="Group" evaluationGroup="grp_agencia">
+						<reportElement style="Style_Base" x="0" y="13" width="214" height="18" uuid="80130016-1111-4000-8000-000000000016"/>
+						<textElement><font fontName="DejaVu Sans" size="13" isBold="true"/></textElement>
+						<textFieldExpression><![CDATA[$V{AG_VIAJEROS} + ($V{AG_VIAJEROS} == 1 ? " viajero" : " viajeros")]]></textFieldExpression>
+					</textField>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="31" width="214" height="11" uuid="80130017-1111-4000-8000-000000000017"/>
+						<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+						<text><![CDATA[Lista activa de seguimiento post-viaje]]></text>
+					</staticText>
+				</frame>
+
+				<frame>
+					<reportElement style="Style_KpiCard" x="488" y="26" width="232" height="52" uuid="80130018-1111-4000-8000-000000000018"/>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="0" width="214" height="12" uuid="80130019-1111-4000-8000-000000000019"/>
+						<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
+						<text><![CDATA[REGLA DE CORTE APLICADA]]></text>
+					</staticText>
+					<textField>
+						<reportElement style="Style_Base" x="0" y="13" width="214" height="18" uuid="8013001a-1111-4000-8000-00000000001a"/>
+						<textElement><font fontName="DejaVu Sans" size="10.5" isBold="true"/></textElement>
+						<textFieldExpression><![CDATA["Retorno + 15d <= " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE} == null ? new java.util.Date() : $P{P_FECHA_CORTE})]]></textFieldExpression>
+					</textField>
+					<staticText>
+						<reportElement style="Style_MutedMeta" x="0" y="31" width="214" height="11" uuid="8013001b-1111-4000-8000-00000000001b"/>
+						<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
+						<text><![CDATA[Filtro estricto: NOT EXISTS VALORACION_VIAJES]]></text>
+					</staticText>
+				</frame>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="28">
+				<textField>
+					<reportElement style="Style_SubtotalBg" x="0" y="4" width="720" height="22" uuid="80130060-1111-4000-8000-000000000060"/>
+					<textElement textAlignment="Right"/>
+					<textFieldExpression><![CDATA["Total pendiente de " + $F{AGENCIA} + " al " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE} == null ? new java.util.Date() : $P{P_FECHA_CORTE}) + ":  " + $V{AG_CONTRATOS} + ($V{AG_CONTRATOS} == 1 ? " contrato" : " contratos") + "  |  " + $V{AG_VIAJEROS} + ($V{AG_VIAJEROS} == 1 ? " viajero" : " viajeros")]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+
+	<group name="grp_contrato" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{ID_AGENCIA} + "-" + $F{ID_PAQ_TURIST} + "-" + $F{NRO_PRESUPUESTO}]]></groupExpression>
+		<groupHeader>
+			<band height="46" splitType="Stretch">
+				<textField textAdjust="StretchHeight">
+					<reportElement style="Style_GroupHeader" x="0" y="2" width="720" height="22" uuid="80130030-1111-4000-8000-000000000030"/>
+					<textElement><font fontName="DejaVu Sans" size="8.5" isBold="true"/></textElement>
+					<textFieldExpression><![CDATA["CONTRATO " + $F{COD_PRESUPUESTO} + " (" + $F{COD_FACTURA} + ") — Paquete: " + $F{PAQUETE} + "  |  Salida: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_SALIDA}) + "  |  Retorno: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_RETORNO}) + " (Hace " + $F{DIAS_SIN_VALORAR} + " días)"]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="0" y="24" width="94" height="22" uuid="80130035-1111-4000-8000-000000000035"/>
+					<textElement textAlignment="Center"><font size="8.5"/></textElement>
+					<text><![CDATA[Reg. Viajero]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="94" y="24" width="268" height="22" uuid="80130032-1111-4000-8000-000000000032"/>
+					<textElement><font size="8.5"/></textElement>
+					<text><![CDATA[Nombre Completo del Viajero]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="362" y="24" width="84" height="22" uuid="80130033-1111-4000-8000-000000000033"/>
+					<textElement textAlignment="Center"><font size="8.5"/></textElement>
+					<text><![CDATA[Género]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="446" y="24" width="66" height="22" uuid="80130034-1111-4000-8000-000000000034"/>
+					<textElement textAlignment="Center"><font size="8.5"/></textElement>
+					<text><![CDATA[Edad]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="512" y="24" width="100" height="22" uuid="80130036-1111-4000-8000-000000000036"/>
+					<textElement textAlignment="Center"><font size="8.5"/></textElement>
+					<text><![CDATA[Días Sin Valorar]]></text>
+				</staticText>
+				<staticText>
+					<reportElement style="Style_HeaderBg" x="612" y="24" width="108" height="22" uuid="80130037-1111-4000-8000-000000000037"/>
+					<textElement textAlignment="Center"><font size="8.5"/></textElement>
+					<text><![CDATA[Prioridad]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="6"/>
+		</groupFooter>
+	</group>
+
+	<pageHeader>
+		<band height="98" splitType="Stretch">
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="0" width="720" height="62" backcolor="#1A343D" uuid="80130002-1111-4000-8000-000000000002"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle>
+				<reportElement mode="Opaque" x="0" y="62" width="720" height="4" backcolor="#6399A5" uuid="80130003-1111-4000-8000-000000000003"/>
+				<graphicElement><pen lineWidth="0.0"/></graphicElement>
+			</rectangle>
+			<rectangle radius="3">
+				<reportElement mode="Opaque" x="630" y="10" width="80" height="42" backcolor="#305F72" uuid="80130004-1111-4000-8000-000000000004"/>
+				<graphicElement><pen lineWidth="1.0" lineColor="#6399A5"/></graphicElement>
+			</rectangle>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="14" y="7" width="605" height="12" uuid="80130005-1111-4000-8000-000000000005"/>
+				<text><![CDATA[ORGANIZACIÓN DE AGENCIAS DE VIAJES Y TURISMO • SBD1 GRUPO 7]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="14" y="19" width="605" height="23" uuid="80130006-1111-4000-8000-000000000006"/>
+				<text><![CDATA[Control de Viajes Concluidos Pendientes de Valoración]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerSubtitle" x="14" y="42" width="605" height="15" uuid="80130007-1111-4000-8000-000000000007"/>
+				<text><![CDATA[Seguimiento operativo post-viaje: ventana de 15 días tras el retorno sin registros en VALORACION_VIAJES (Paso 4)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerTitle" x="630" y="12" width="80" height="22" uuid="80130008-1111-4000-8000-000000000008"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="13" isBold="true"/>
+				</textElement>
+				<text><![CDATA[R-13]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Style_BannerKicker" x="630" y="34" width="80" height="14" uuid="80130009-1111-4000-8000-000000000009"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="DejaVu Sans" size="7"/>
+				</textElement>
+				<text><![CDATA[Lista B • Paso 4]]></text>
+			</staticText>
+
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_ParamBar" x="0" y="72" width="720" height="20" uuid="80130020-1111-4000-8000-000000000020"/>
+				<textFieldExpression><![CDATA["Filtros:  Agencia = " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "(Todas las agencias)" : $P{P_NOMBRE_AGENCIA}) + "   |   Fecha de Corte = " + ($P{P_FECHA_CORTE} == null ? new java.text.SimpleDateFormat("dd/MM/yyyy").format(new java.util.Date()) + " (SYSDATE por defecto)" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE}))]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="0" y="0" width="94" height="20" uuid="80130044-1111-4000-8000-000000000044"/>
+				<textElement textAlignment="Center"><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{NRO_REG_VIAJERO}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="94" y="0" width="268" height="20" uuid="80130041-1111-4000-8000-000000000041"/>
+				<textElement><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{NOMBRE_VIAJERO}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="362" y="0" width="84" height="20" uuid="80130042-1111-4000-8000-000000000042"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{GENERO_LABEL}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="446" y="0" width="66" height="20" uuid="80130043-1111-4000-8000-000000000043"/>
+				<textElement textAlignment="Center"/>
+				<textFieldExpression><![CDATA[$F{EDAD} + " años"]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="512" y="0" width="100" height="20" uuid="80130045-1111-4000-8000-000000000045"/>
+				<textElement textAlignment="Center"><font isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$F{DIAS_SIN_VALORAR} + " días"]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Style_Badge_Prioridad" stretchType="ContainerHeight" x="612" y="0" width="108" height="20" uuid="80130046-1111-4000-8000-000000000046"/>
+				<textFieldExpression><![CDATA[$F{DIAS_SIN_VALORAR}.intValue() > 25 ? "ALTA (> 25d)" : "MEDIA (15-25d)"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+
+	<pageFooter>
+		<band height="24" splitType="Stretch">
+			<line>
+				<reportElement x="0" y="2" width="720" height="1" forecolor="#AFD1D8" uuid="80130050-1111-4000-8000-000000000050"/>
+			</line>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="0" y="6" width="520" height="16" uuid="80130051-1111-4000-8000-000000000051"/>
+				<textFieldExpression><![CDATA["Sistema de Gestión Turística — Oracle 21c XE | Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(new java.util.Date())]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="Style_MutedMeta" x="580" y="6" width="100" height="16" uuid="80130052-1111-4000-8000-000000000052"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Style_MutedMeta" x="680" y="6" width="40" height="16" uuid="80130053-1111-4000-8000-000000000053"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+
+	<noData>
+		<band height="72">
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Style_NoDataBox" x="0" y="10" width="720" height="52" uuid="80130099-1111-4000-8000-000000000099"/>
+				<textFieldExpression><![CDATA["No existen viajes concluidos con 15 o más días pendientes de valoración al corte " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE} == null ? new java.util.Date() : $P{P_FECHA_CORTE}) + " para los parámetros ingresados."]]></textFieldExpression>
+			</textField>
+		</band>
+	</noData>
+</jasperReport>
