@@ -11,7 +11,7 @@
               uuid="80090001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
@@ -49,67 +49,33 @@
 
 	<!-- Apoyado en VW_SALIDAS_DISPONIBLES: salidas vigentes (>= SYSDATE) del año en curso -->
 	<queryString language="SQL">
-		<![CDATA[SELECT * FROM (
-    SELECT
-        a.id AS id_agencia,
-        a.nombre AS agencia,
-        a.pagina_web AS web_agencia,
-        p.id AS id_paquete,
-        p.nombre AS paquete,
-        ca.fecha_salida,
-        ca.fecha_salida + p.duracion_total_dias AS fecha_retorno,
-        EXTRACT(YEAR FROM ca.fecha_salida) AS anio_salida,
-        EXTRACT(MONTH FROM ca.fecha_salida) AS mes_num,
-        DECODE(EXTRACT(MONTH FROM ca.fecha_salida),
-            1, 'ENERO', 2, 'FEBRERO', 3, 'MARZO', 4, 'ABRIL',
-            5, 'MAYO', 6, 'JUNIO', 7, 'JULIO', 8, 'AGOSTO',
-            9, 'SEPTIEMBRE', 10, 'OCTUBRE', 11, 'NOVIEMBRE', 12, 'DICIEMBRE') AS mes_nombre,
-        DECODE(EXTRACT(MONTH FROM ca.fecha_salida),
-            1, 'ENERO', 2, 'FEBRERO', 3, 'MARZO', 4, 'ABRIL',
-            5, 'MAYO', 6, 'JUNIO', 7, 'JULIO', 8, 'AGOSTO',
-            9, 'SEPTIEMBRE', 10, 'OCTUBRE', 11, 'NOVIEMBRE', 12, 'DICIEMBRE')
-            || ' ' || EXTRACT(YEAR FROM ca.fecha_salida) AS mes_etiqueta,
-        p.duracion_total_dias,
-        p.cantidad_personas,
-        hp.cost_base_dia,
-        NVL(occ.viajeros_contratados, 0) AS viajeros_contratados,
-        CASE WHEN p.cantidad_personas IS NULL THEN 0
-             ELSE GREATEST(p.cantidad_personas - NVL(occ.viajeros_contratados, 0), 0)
-        END AS cupos_disponibles,
-        NVL(ca.descripcion, 'Salida programada sin observaciones adicionales') AS observaciones
-    FROM CALENDARIO_ANUAL ca
-    JOIN PAQUETE_TURISTICO p
-      ON p.id = ca.id_paq_turist
-     AND p.id_agencia_viajes = ca.id_agencia_viajes
-    JOIN AGENCIAS_VIAJES a
-      ON a.id = ca.id_agencia_viajes
-    LEFT JOIN HIST_PRECIOS hp
-      ON hp.id_paq_turist = p.id
-     AND hp.id_agencia_viajes = p.id_agencia_viajes
-     AND hp.fecha_fin IS NULL
-    LEFT JOIN (
-        SELECT pc.id_agencia_viajes, pc.id_paq_turist, pc.fecha_salida,
-               COUNT(dp.id_vjro) AS viajeros_contratados
-        FROM PAQUETE_CONTRATOS pc
-        LEFT JOIN DET_PASAJEROS dp
-          ON dp.id_pqte_contr = pc.nro_presupuesto
-         AND dp.id_pqte_turist = pc.id_paq_turist
-         AND dp.id_agen_vje = pc.id_agencia_viajes
-        GROUP BY pc.id_agencia_viajes, pc.id_paq_turist, pc.fecha_salida
-    ) occ
-      ON occ.id_agencia_viajes = ca.id_agencia_viajes
-     AND occ.id_paq_turist = ca.id_paq_turist
-     AND occ.fecha_salida = ca.fecha_salida
-    WHERE ca.fecha_salida >= TRUNC(SYSDATE)
-      AND EXTRACT(YEAR FROM ca.fecha_salida) = EXTRACT(YEAR FROM SYSDATE)
-      AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-      AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(p.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
-) t
-WHERE ($P{P_MES} IS NULL OR TRIM($P{P_MES}) IS NULL
-       OR TO_CHAR(t.mes_num) = TRIM($P{P_MES})
-       OR LPAD(TO_CHAR(t.mes_num), 2, '0') = TRIM($P{P_MES})
-       OR UPPER(t.mes_nombre) LIKE '%' || UPPER(TRIM($P{P_MES})) || '%')
-ORDER BY t.agencia, t.id_agencia, t.mes_num, t.fecha_salida, t.paquete]]>
+		<![CDATA[SELECT
+    vw.id_agencia,
+    vw.agencia,
+    vw.web_agencia,
+    vw.id_paquete,
+    vw.paquete,
+    vw.fecha_salida_dt AS fecha_salida,
+    vw.fecha_retorno_dt AS fecha_retorno,
+    vw.anio_salida,
+    vw.mes_num,
+    vw.mes_nombre,
+    vw.mes_etiqueta,
+    vw.duracion_total_dias,
+    vw.cantidad_personas,
+    vw.cost_base_dia,
+    vw.viajeros_contratados,
+    vw.cupos_disponibles,
+    vw.detalle_salida AS observaciones
+FROM VW_SALIDAS_DISPONIBLES vw
+WHERE vw.anio_salida = EXTRACT(YEAR FROM SYSDATE)
+  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(vw.paquete) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
+  AND ($P{P_MES} IS NULL OR TRIM($P{P_MES}) IS NULL
+       OR TO_CHAR(vw.mes_num) = TRIM($P{P_MES})
+       OR LPAD(TO_CHAR(vw.mes_num), 2, '0') = TRIM($P{P_MES})
+       OR UPPER(vw.mes_nombre) LIKE '%' || UPPER(TRIM($P{P_MES})) || '%')
+ORDER BY vw.agencia, vw.id_agencia, vw.mes_num, vw.fecha_salida_dt, vw.paquete]]>
 	</queryString>
 
 	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>

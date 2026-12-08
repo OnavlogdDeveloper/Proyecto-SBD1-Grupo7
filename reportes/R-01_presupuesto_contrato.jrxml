@@ -3,7 +3,7 @@
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-01_presupuesto_contrato" pageWidth="612" pageHeight="792" whenNoDataType="NoDataSection" columnWidth="540" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80010001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
 			<conditionExpression><![CDATA[$V{grp_contrato_COUNT} % 2 == 0]]></conditionExpression>
@@ -35,24 +35,16 @@
 		<parameter name="DS_ID_AGENCIA" class="java.math.BigDecimal"/>
 		<queryString language="SQL">
 			<![CDATA[SELECT
-    NVL2(rp.nro_viajero, 'VJR-' || LPAD(rp.nro_viajero, 3, '0'), 'Sin reg.') AS cod_viajero,
-    REGEXP_REPLACE(TRIM(v.primer_nombre || ' ' || NVL(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido), ' +', ' ') AS nombre_viajero,
-    DECODE(UPPER(TRIM(v.genero)), 'F', 'Femenino', 'M', 'Masculino', v.genero) AS genero_label,
-    TO_CHAR(v.fecha_nacimiento, 'DD/MM/YYYY') || ' (' || TRUNC(MONTHS_BETWEEN(SYSDATE, v.fecha_nacimiento) / 12) || ' a.)' AS nac_edad,
-    NVL((SELECT LISTAGG(TO_CHAR(ps.numero) || ' (' || pa.nombre || ')', ', ') WITHIN GROUP (ORDER BY ps.numero)
-         FROM PASAPORTES ps
-         JOIN PAISES pa ON pa.id = ps.id_pais
-         WHERE ps.id_viajero = v.id_general), 'Sin pasaporte registrado') AS pasaportes
-FROM DET_PASAJEROS dp
-JOIN VIAJEROS v
-  ON v.id_general = dp.id_vjro
-LEFT JOIN REG_PASAJEROS rp
-  ON rp.id_viajero = v.id_general
- AND rp.id_agen_viaje = dp.id_agen_vje
-WHERE dp.id_pqte_contr = $P{DS_NRO_PRESUPUESTO}
-  AND dp.id_pqte_turist = $P{DS_ID_PAQUETE}
-  AND dp.id_agen_vje = $P{DS_ID_AGENCIA}
-ORDER BY v.primer_apellido, v.primer_nombre]]>
+    vw.cod_viajero,
+    vw.nombre_viajero_norm AS nombre_viajero,
+    vw.genero AS genero_label,
+    vw.nac_edad,
+    vw.pasaportes
+FROM VW_MANIFIESTO_VIAJEROS vw
+WHERE vw.nro_presupuesto_num = $P{DS_NRO_PRESUPUESTO}
+  AND vw.id_paq_turist = $P{DS_ID_PAQUETE}
+  AND vw.id_agencia_viajes = $P{DS_ID_AGENCIA}
+ORDER BY vw.primer_apellido, vw.primer_nombre]]>
 		</queryString>
 		<field name="COD_VIAJERO" class="java.lang.String"/>
 		<field name="NOMBRE_VIAJERO" class="java.lang.String"/>
@@ -78,99 +70,74 @@ ORDER BY v.primer_apellido, v.primer_nombre]]>
 	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    pc.nro_presupuesto,
-    pc.id_paq_turist,
-    pc.id_agencia_viajes,
-    pc.id_agencia_viajes || '-' || pc.id_paq_turist || '-' || pc.nro_presupuesto AS clave_contrato,
-    'PRES-' || LPAD(pc.nro_presupuesto, 4, '0') AS cod_presupuesto,
-    'FAC-' || LPAD(pc.nro_factura, 4, '0') AS cod_factura,
-    pc.fecha_emision,
-    pc.fecha_aprob,
-    pc.fecha_salida,
-    pc.fecha_salida + pt.duracion_total_dias AS fecha_retorno,
-    a.nombre AS agencia,
-    a.pagina_web AS web_agencia,
-    pt.nombre AS paquete,
-    pt.duracion_total_dias,
-    'CLI-' || LPAD(ra.nro_cliente, 3, '0') AS cod_cliente,
-    UPPER(TRIM(cl.tipo)) AS tipo_cliente,
-    TO_CHAR(cl.doc_identidad_rif) AS doc_rif,
-    TRIM(cl.nombre || ' ' || NVL(cl.primer_apellido || ' ', '') || NVL(cl.segundo_apellido, '')) AS nombre_cliente,
-    NVL2(asv.id, TRIM(asv.nombre || ' ' || asv.apellido), 'Sin asesor asignado') AS asesor_asignado,
-    (SELECT COUNT(*)
-     FROM DET_PASAJEROS dp2
-     WHERE dp2.id_pqte_contr = pc.nro_presupuesto
-       AND dp2.id_pqte_turist = pc.id_paq_turist
-       AND dp2.id_agen_vje = pc.id_agencia_viajes) AS cant_viajeros,
-    hp.cost_base_dia,
-    pc.cost_total AS monto_total_usd,
-    fn_ri02_convertir_usd_eur(pc.id_paq_turist, pc.id_agencia_viajes, pc.cost_total, NVL($P{P_TASA_EUR}, 0.92)) AS monto_total_eur,
-    it.secuencia,
+    cf.nro_presupuesto_num AS nro_presupuesto,
+    cf.id_paq_turist,
+    cf.id_agencia_viajes,
+    cf.clave_contrato,
+    cf.cod_presupuesto,
+    cf.cod_factura,
+    cf.fecha_emision_dt AS fecha_emision,
+    cf.fecha_aprob_dt AS fecha_aprob,
+    cf.fecha_salida_dt AS fecha_salida,
+    cf.fecha_retorno_dt AS fecha_retorno,
+    cf.agencia,
+    cf.web_agencia,
+    cf.paquete,
+    cf.duracion_total_dias,
+    cf.cod_cliente,
+    cf.tipo_cliente,
+    cf.doc_rif,
+    cf.nombre_cliente,
+    cf.asesor_nombre AS asesor_asignado,
+    cf.cant_viajeros,
+    cf.cost_base_dia,
+    ce.monto_usd AS monto_total_usd,
+    fn_ri02_convertir_usd_eur(cf.id_paq_turist, cf.id_agencia_viajes, ce.monto_usd, NVL($P{P_TASA_EUR}, 0.92)) AS monto_total_eur,
+    it.secuencia_num AS secuencia,
     it.estadia_dias,
-    CASE WHEN it.secuencia IS NOT NULL THEN
-        pc.fecha_salida + NVL(SUM(it.estadia_dias) OVER (
-            PARTITION BY pc.id_agencia_viajes, pc.id_paq_turist, pc.nro_presupuesto
-            ORDER BY it.secuencia
+    CASE WHEN it.secuencia_num IS NOT NULL THEN
+        cf.fecha_salida_dt + NVL(SUM(it.estadia_dias) OVER (
+            PARTITION BY cf.id_agencia_viajes, cf.id_paq_turist, cf.nro_presupuesto_num
+            ORDER BY it.secuencia_num
             ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
         ), 0)
     ELSE NULL END AS fecha_llegada_parada,
-    CASE WHEN it.secuencia IS NOT NULL THEN
-        pc.fecha_salida + SUM(it.estadia_dias) OVER (
-            PARTITION BY pc.id_agencia_viajes, pc.id_paq_turist, pc.nro_presupuesto
-            ORDER BY it.secuencia
+    CASE WHEN it.secuencia_num IS NOT NULL THEN
+        cf.fecha_salida_dt + SUM(it.estadia_dias) OVER (
+            PARTITION BY cf.id_agencia_viajes, cf.id_paq_turist, cf.nro_presupuesto_num
+            ORDER BY it.secuencia_num
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         )
     ELSE NULL END AS fecha_salida_parada,
-    NVL(c.nombre, 'Sin paradas registradas') AS ciudad,
-    NVL(pa.nombre, '-') AS pais,
-    NVL(c.descrip_turist, 'Este paquete aún no posee paradas detalladas en ITINERARIOS.') AS descrip_turist,
-    DECODE(UPPER(pa.region_tour),
+    NVL(it.ciudad, 'Sin paradas registradas') AS ciudad,
+    NVL(it.pais, '-') AS pais,
+    NVL(it.descripcion_ciudad, 'Este paquete aún no posee paradas detalladas en ITINERARIOS.') AS descrip_turist,
+    DECODE(UPPER(it.region_codigo),
         'EUR',   'Europa',
         'AMO',   'África y M. Oriente',
         'ANZP',  'Australia, NZ y Pac.',
         'AS',    'Asia',
         'MCSA',  'México, C.A. y Sudam.',
         'USACC', 'EE.UU., Can. y Car.',
-        NVL(pa.region_tour, '-')) AS region_label
-FROM PAQUETE_CONTRATOS pc
-JOIN AGENCIAS_VIAJES a
-  ON a.id = pc.id_agencia_viajes
-JOIN PAQUETE_TURISTICO pt
-  ON pt.id = pc.id_paq_turist
- AND pt.id_agencia_viajes = pc.id_agencia_viajes
-JOIN REG_AGENCIAS ra
-  ON ra.nro_cliente = pc.nro_reg_client
- AND ra.id_agen_viajes = pc.id_agencia_viajes
-JOIN CLIENTES cl
-  ON cl.id_general = ra.id_cliente
-LEFT JOIN ASESOR_VIAJES asv
-  ON asv.id = pc.id_asesor
-LEFT JOIN (
-    SELECT id_paq_turist, id_agencia_viajes, cost_base_dia,
-           ROW_NUMBER() OVER (PARTITION BY id_paq_turist, id_agencia_viajes ORDER BY CASE WHEN fecha_fin IS NULL THEN 0 ELSE 1 END, fecha_inicio DESC) AS rn
-    FROM HIST_PRECIOS
-) hp
-  ON hp.id_paq_turist = pc.id_paq_turist
- AND hp.id_agencia_viajes = pc.id_agencia_viajes
- AND hp.rn = 1
-LEFT JOIN ITINERARIOS it
-  ON it.id_paq_turist = pc.id_paq_turist
- AND it.id_agen_viajes = pc.id_agencia_viajes
-LEFT JOIN CIUDADES c
-  ON c.id = it.id_ciudad
- AND c.id_pais = it.id_pais
-LEFT JOIN PAISES pa
-  ON pa.id = c.id_pais
-WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) = '' OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-  AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) = '' OR UPPER(pt.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
+        NVL(it.region_codigo, '-')) AS region_label
+FROM VW_CONTRATOS_FACTURACION cf
+JOIN VW_CONVERSION_EUROS ce
+  ON ce.nro_presupuesto = cf.nro_presupuesto_num
+ AND ce.id_paq_turist = cf.id_paq_turist
+ AND ce.id_agencia_viajes = cf.id_agencia_viajes
+LEFT JOIN VW_ITINERARIO_DETALLADO it
+  ON it.id_paquete = cf.id_paq_turist
+ AND it.id_agencia_viajes = cf.id_agencia_viajes
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(cf.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(cf.paquete) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
   AND (
-      $P{P_NRO_PRESUPUESTO} IS NULL OR TRIM($P{P_NRO_PRESUPUESTO}) = ''
-      OR UPPER('PRES-' || LPAD(pc.nro_presupuesto, 4, '0')) = UPPER(TRIM($P{P_NRO_PRESUPUESTO}))
-      OR TO_CHAR(pc.nro_presupuesto) = TRIM($P{P_NRO_PRESUPUESTO})
-      OR UPPER('FAC-' || LPAD(pc.nro_factura, 4, '0')) = UPPER(TRIM($P{P_NRO_PRESUPUESTO}))
-      OR TO_CHAR(pc.nro_factura) = TRIM($P{P_NRO_PRESUPUESTO})
+      $P{P_NRO_PRESUPUESTO} IS NULL OR TRIM($P{P_NRO_PRESUPUESTO}) IS NULL
+      OR UPPER(cf.cod_presupuesto) = UPPER(TRIM($P{P_NRO_PRESUPUESTO}))
+      OR TO_CHAR(cf.nro_presupuesto_num) = TRIM($P{P_NRO_PRESUPUESTO})
+      OR UPPER(cf.cod_factura) = UPPER(TRIM($P{P_NRO_PRESUPUESTO}))
+      OR TO_CHAR(cf.nro_factura_num) = TRIM($P{P_NRO_PRESUPUESTO})
   )
-ORDER BY a.nombre, pc.id_agencia_viajes, pc.nro_presupuesto, it.secuencia NULLS LAST]]>
+ORDER BY cf.agencia, cf.id_agencia_viajes, cf.nro_presupuesto_num, it.secuencia_num NULLS LAST]]>
 	</queryString>
 	<field name="NRO_PRESUPUESTO" class="java.math.BigDecimal"/>
 	<field name="ID_PAQ_TURIST" class="java.math.BigDecimal"/>

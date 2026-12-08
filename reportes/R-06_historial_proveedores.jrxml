@@ -3,7 +3,7 @@
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-06_historial_proveedores" pageWidth="612" pageHeight="792" whenNoDataType="NoDataSection" columnWidth="540" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80060001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
 			<conditionExpression><![CDATA[$V{grp_tipo_COUNT} % 2 == 0]]></conditionExpression>
@@ -41,59 +41,35 @@
 	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    t.id_agencia,
-    t.agencia,
-    t.web_agencia,
-    t.id_proveedor,
-    t.rif,
-    t.nombre_proveedor,
-    t.tipo_codigo,
-    t.tipo_label,
-    t.fecha_inicio,
-    t.fecha_fin,
-    t.estado_vigencia,
-    t.orden_estado,
-    CASE WHEN t.estado_vigencia = 'ACTIVO' THEN 1 ELSE 0 END AS es_activo,
-    CASE WHEN t.estado_vigencia = 'HISTÓRICO' THEN 1 ELSE 0 END AS es_historico
-FROM (
-    SELECT
-        a.id AS id_agencia,
-        a.nombre AS agencia,
-        a.pagina_web AS web_agencia,
-        p.id_empresa AS id_proveedor,
-        TO_CHAR(p.rif) AS rif,
-        p.nombre AS nombre_proveedor,
-        UPPER(TRIM(p.tipo)) AS tipo_codigo,
-        DECODE(UPPER(TRIM(p.tipo)),
-            'LINEAS_AEREAS',        'Líneas Aéreas',
-            'CRUCEROS',             'Cruceros',
-            'ALQUILER_DE_VEHICULO', 'Alquiler de Vehículos',
-            'HOTELES',              'Hoteles',
-            p.tipo) AS tipo_label,
-        ap.fecha_inicio,
-        ap.fecha_fin,
-        CASE WHEN ap.fecha_fin IS NULL OR TRUNC(ap.fecha_fin) >= TRUNC(SYSDATE) THEN 'ACTIVO' ELSE 'HISTÓRICO' END AS estado_vigencia,
-        CASE WHEN ap.fecha_fin IS NULL OR TRUNC(ap.fecha_fin) >= TRUNC(SYSDATE) THEN 1 ELSE 2 END AS orden_estado
-    FROM AGENCIAS_VIAJES a
-    JOIN AGENCIAS_PROVEEDORES ap
-      ON ap.id_agencia_viajes = a.id
-    JOIN PROVEEDORES p
-      ON p.id_empresa = ap.id_proveedor
-    WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) = '' OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-      AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(ap.fecha_inicio) >= TRUNC($P{P_FECHA_DESDE}))
-      AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(ap.fecha_inicio) <= TRUNC($P{P_FECHA_HASTA}))
-) t
-WHERE (
-    $P{P_TIPO_PROVEEDOR} IS NULL OR TRIM($P{P_TIPO_PROVEEDOR}) = '' OR UPPER(TRIM($P{P_TIPO_PROVEEDOR})) = 'TODOS'
-    OR UPPER(t.tipo_codigo) LIKE '%' || UPPER(REPLACE(TRIM($P{P_TIPO_PROVEEDOR}), ' ', '_')) || '%'
-    OR UPPER(TRANSLATE(t.tipo_label, 'ÁÉÍÓÚáéíóú', 'AEIOUaeiou')) LIKE '%' || UPPER(TRANSLATE(TRIM($P{P_TIPO_PROVEEDOR}), 'ÁÉÍÓÚáéíóú', 'AEIOUaeiou')) || '%'
-)
+    vw.id_agencia,
+    vw.agencia,
+    vw.web_agencia,
+    vw.id_proveedor,
+    TO_CHAR(vw.rif) AS rif,
+    vw.nombre_proveedor,
+    vw.tipo_codigo,
+    vw.tipo_label,
+    vw.fecha_inicio,
+    vw.fecha_fin,
+    vw.estado_vigencia,
+    vw.orden_estado,
+    CASE WHEN vw.estado_vigencia = 'ACTIVO' THEN 1 ELSE 0 END AS es_activo,
+    CASE WHEN vw.estado_vigencia = 'HISTÓRICO' THEN 1 ELSE 0 END AS es_historico
+FROM VW_HISTORIAL_PROVEEDORES vw
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(vw.fecha_inicio) >= TRUNC($P{P_FECHA_DESDE}))
+  AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(vw.fecha_inicio) <= TRUNC($P{P_FECHA_HASTA}))
   AND (
-    $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) = '' OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
-    OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND t.estado_vigencia = 'ACTIVO')
-    OR (UPPER(TRIM($P{P_ESTADO})) IN ('HISTORICO', 'HISTÓRICO', 'HISTORICOS', 'HISTÓRICOS') AND t.estado_vigencia = 'HISTÓRICO')
-)
-ORDER BY t.agencia, t.id_agencia, t.tipo_label, t.orden_estado, t.fecha_inicio DESC, t.nombre_proveedor]]>
+      $P{P_TIPO_PROVEEDOR} IS NULL OR TRIM($P{P_TIPO_PROVEEDOR}) IS NULL OR UPPER(TRIM($P{P_TIPO_PROVEEDOR})) = 'TODOS'
+      OR UPPER(vw.tipo_codigo) LIKE '%' || UPPER(REPLACE(TRIM($P{P_TIPO_PROVEEDOR}), ' ', '_')) || '%'
+      OR UPPER(TRANSLATE(vw.tipo_label, 'ÁÉÍÓÚáéíóú', 'AEIOUaeiou')) LIKE '%' || UPPER(TRANSLATE(TRIM($P{P_TIPO_PROVEEDOR}), 'ÁÉÍÓÚáéíóú', 'AEIOUaeiou')) || '%'
+  )
+  AND (
+      $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) IS NULL OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
+      OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND vw.estado_vigencia = 'ACTIVO')
+      OR (UPPER(TRIM($P{P_ESTADO})) IN ('HISTORICO', 'HISTÓRICO', 'HISTORICOS', 'HISTÓRICOS') AND vw.estado_vigencia = 'HISTÓRICO')
+  )
+ORDER BY vw.agencia, vw.id_agencia, vw.tipo_label, vw.orden_estado, vw.fecha_inicio DESC, vw.nombre_proveedor]]>
 	</queryString>
 	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
 	<field name="AGENCIA" class="java.lang.String"/>

@@ -3,7 +3,7 @@
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-07_catalogo_paquetes_vigentes" pageWidth="792" pageHeight="612" orientation="Landscape" whenNoDataType="NoDataSection" columnWidth="720" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80070001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 	<style name="Style_CardHeader" mode="Opaque" forecolor="#FFFFFF" backcolor="#305F72" vTextAlign="Middle" fontName="DejaVu Sans" fontSize="9.5" isBold="true">
 		<conditionalStyle>
 			<conditionExpression><![CDATA[$F{PROMEDIO_VAL} == null]]></conditionExpression>
@@ -30,85 +30,46 @@
 	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    a.id AS id_agencia,
-    a.nombre AS agencia,
-    a.pagina_web AS web_agencia,
-    a.mision_descripcion AS mision_agencia,
-    p.id AS id_paquete,
-    p.nombre AS paquete,
-    NVL(p.descripcion, 'Experiencia turística integral') AS desc_paquete,
-    p.duracion_total_dias,
-    CASE
-        WHEN p.cantidad_personas IS NULL THEN 'Cupo abierto'
-        WHEN p.cantidad_personas = 1 THEN '1 persona'
-        ELSE p.cantidad_personas || ' personas'
-    END AS capacidad_label,
-    NVL((SELECT LISTAGG(DISTINCT ai.nombre, ' • ') WITHIN GROUP (ORDER BY ai.nombre)
-         FROM ESPECIALIZACION_DETALLE ed
-         JOIN AREAS_INTERES ai ON ai.id = ed.id_especializacion
-         WHERE ed.id_paquete_turistico = p.id
-           AND ed.id_agencia_viajes = p.id_agencia_viajes), 'General') AS especializaciones,
-    (SELECT ROUND(AVG(vv.valor), 2)
-     FROM VALORACION_VIAJES vv
-     WHERE vv.id_paq_turistico = p.id
-       AND vv.id_agencia_vjes = p.id_agencia_viajes) AS promedio_val,
-    (SELECT COUNT(vv.valor)
-     FROM VALORACION_VIAJES vv
-     WHERE vv.id_paq_turistico = p.id
-       AND vv.id_agencia_vjes = p.id_agencia_viajes) AS total_val,
-    hp.cost_base_dia,
-    ROUND(hp.cost_base_dia * p.duracion_total_dias, 2) AS costo_total_usd,
-    fn_ri02_convertir_usd_eur(p.id, p.id_agencia_viajes, ROUND(hp.cost_base_dia * p.duracion_total_dias, 2), NVL($P{P_TASA_EUR}, 0.92)) AS costo_total_eur,
-    NVL((SELECT LISTAGG('#' || it.secuencia || ' ' || c.nombre || ', ' || pa.nombre || ' (' || it.estadia_dias || 'd)', '  →  ') WITHIN GROUP (ORDER BY it.secuencia)
-         FROM ITINERARIOS it
-         JOIN CIUDADES c ON c.id = it.id_ciudad AND c.id_pais = it.id_pais
-         JOIN PAISES pa ON pa.id = c.id_pais
-         WHERE it.id_paq_turist = p.id
-           AND it.id_agen_viajes = p.id_agencia_viajes), 'Sin itinerario detallado') AS itinerario_resumen,
-    NVL((SELECT LISTAGG(
-            DECODE(ds.tipo_servicio, 'BOLETOS', 'Boletos', 'ALOJAMIENTO', 'Alojamiento', 'ALQ_CARROS', 'Alq. Vehículo', ds.tipo_servicio)
-            || ' (Comida: ' || CASE WHEN UPPER(TRIM(ds.comida)) = 'S' THEN 'Sí' ELSE 'No' END || ' — ' || ds.descripcion || ')',
-            '  •  ') WITHIN GROUP (ORDER BY ds.id)
-         FROM DET_SERVICIOS ds
-         WHERE ds.id_paq_turist = p.id
-           AND ds.id_agencia_viajes = p.id_agencia_viajes), 'Sin servicios registrados') AS servicios_resumen,
-    NVL((SELECT LISTAGG(
-            TO_CHAR(ca.fecha_salida, 'DD/MM/YYYY') || ' → ' || TO_CHAR(ca.fecha_salida + p.duracion_total_dias, 'DD/MM/YYYY')
-            || CASE WHEN ca.descripcion IS NOT NULL THEN ' (' || ca.descripcion || ')' ELSE '' END,
-            '  |  ') WITHIN GROUP (ORDER BY ca.fecha_salida)
-         FROM CALENDARIO_ANUAL ca
-         WHERE ca.id_paq_turist = p.id
-           AND ca.id_agencia_viajes = p.id_agencia_viajes
-           AND ca.fecha_salida >= TRUNC(SYSDATE)
-           AND EXTRACT(YEAR FROM ca.fecha_salida) = EXTRACT(YEAR FROM SYSDATE)), 'Sin salidas vigentes') AS salidas_anio_actual
-FROM AGENCIAS_VIAJES a
-JOIN PAQUETE_TURISTICO p
-  ON p.id_agencia_viajes = a.id
-JOIN HIST_PRECIOS hp
-  ON hp.id_paq_turist = p.id
- AND hp.id_agencia_viajes = p.id_agencia_viajes
- AND hp.fecha_fin IS NULL
-WHERE EXISTS (
-    SELECT 1
-    FROM CALENDARIO_ANUAL ca2
-    WHERE ca2.id_paq_turist = p.id
-      AND ca2.id_agencia_viajes = p.id_agencia_viajes
-      AND ca2.fecha_salida >= TRUNC(SYSDATE)
-      AND EXTRACT(YEAR FROM ca2.fecha_salida) = EXTRACT(YEAR FROM SYSDATE)
-)
-  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) = '' OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+    vw.id_agencia,
+    vw.agencia,
+    vw.web_agencia,
+    vw.mision_agencia,
+    vw.id_paquete,
+    vw.paquete,
+    vw.desc_paquete,
+    vw.duracion_total_dias,
+    vw.capacidad_label,
+    vw.especializaciones,
+    vw.promedio_val,
+    vw.total_val,
+    vw.cost_base_dia,
+    vw.costo_total_usd,
+    fn_ri02_convertir_usd_eur(vw.id_paquete, vw.id_agencia, vw.costo_total_usd, NVL($P{P_TASA_EUR}, 0.92)) AS costo_total_eur,
+    vw.itinerario_resumen,
+    vw.servicios_resumen,
+    vw.salidas_anio_actual
+FROM VW_CATALOGO_PAQUETES vw
+WHERE vw.cost_base_dia IS NOT NULL
+  AND EXISTS (
+      SELECT 1
+      FROM VW_SALIDAS_DISPONIBLES vsd
+      WHERE vsd.id_paquete = vw.id_paquete
+        AND vsd.id_agencia = vw.id_agencia
+        AND vsd.anio_salida = EXTRACT(YEAR FROM SYSDATE)
+  )
+  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND (
-      $P{P_NOMBRE_AREA_INTERES} IS NULL OR TRIM($P{P_NOMBRE_AREA_INTERES}) = ''
+      $P{P_NOMBRE_AREA_INTERES} IS NULL OR TRIM($P{P_NOMBRE_AREA_INTERES}) IS NULL
       OR EXISTS (
           SELECT 1
           FROM ESPECIALIZACION_DETALLE ed2
           JOIN AREAS_INTERES ai2 ON ai2.id = ed2.id_especializacion
-          WHERE ed2.id_paquete_turistico = p.id
-            AND ed2.id_agencia_viajes = p.id_agencia_viajes
+          WHERE ed2.id_paquete_turistico = vw.id_paquete
+            AND ed2.id_agencia_viajes = vw.id_agencia
             AND UPPER(ai2.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AREA_INTERES})) || '%'
       )
   )
-ORDER BY a.nombre, a.id, promedio_val DESC NULLS LAST, p.nombre]]>
+ORDER BY vw.agencia, vw.id_agencia, vw.promedio_val DESC NULLS LAST, vw.paquete]]>
 	</queryString>
 	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
 	<field name="AGENCIA" class="java.lang.String"/>

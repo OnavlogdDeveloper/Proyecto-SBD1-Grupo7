@@ -6,13 +6,15 @@ Carpeta del repositorio destinada al control de versiones del código fuente **`
 
 ---
 
-## 1. Plantilla Maestra y Archivos Base
+## 1. Plantilla Maestra y Archivos Base (`../plantilla/`)
 
 | Archivo | Propósito |
 | :--- | :--- |
-| [`plantilla_grupo7.jrtx`](./plantilla_grupo7.jrtx) | Paleta oficial unificada (`#1A343D`, `#305F72`, `#6399A5`, `#AFD1D8`, `#91948C`, `#EEF6F8`) y tipografía `DejaVu Sans` para PDF. |
-| [`base_portrait_grupo7.jrxml`](./base_portrait_grupo7.jrxml) | Plantilla base Carta Vertical (`612 × 792 px`, márgenes `36 px`) con banner, barra de filtros, pie de página y banda `No Data`. |
-| [`base_landscape_grupo7.jrxml`](./base_landscape_grupo7.jrxml) | Plantilla base Carta Horizontal (`792 × 612 px`, márgenes `36 px`) con banner, barra de filtros, pie de página y banda `No Data`. |
+| [`plantilla_grupo7.jrtx`](../plantilla/plantilla_grupo7.jrtx) | Paleta oficial unificada (`#1A343D`, `#305F72`, `#6399A5`, `#AFD1D8`, `#91948C`, `#EEF6F8`) y tipografía `DejaVu Sans` para PDF. |
+| [`base_portrait_grupo7.jrxml`](../plantilla/base_portrait_grupo7.jrxml) | Plantilla base Carta Vertical (`612 × 792 px`, márgenes `36 px`) con banner, barra de filtros, pie de página y banda `No Data`. |
+| [`base_landscape_grupo7.jrxml`](../plantilla/base_landscape_grupo7.jrxml) | Plantilla base Carta Horizontal (`792 × 612 px`, márgenes `36 px`) con banner, barra de filtros, pie de página y banda `No Data`. |
+
+Todos los reportes `R-01` al `R-13` referencian `"../plantilla/plantilla_grupo7.jrtx"` y consultan directamente las vistas `VW_*` definidas en `scripts/01_ddl_estructura.sql`.
 
 ---
 

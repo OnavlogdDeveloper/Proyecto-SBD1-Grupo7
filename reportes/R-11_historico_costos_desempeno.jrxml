@@ -12,7 +12,7 @@
               uuid="80110001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
@@ -69,34 +69,23 @@
     t.ingresos_usd
 FROM (
     SELECT
-        a.id AS id_agencia,
-        a.nombre AS agencia,
-        a.pagina_web AS web_agencia,
-        p.id AS id_paquete,
-        p.nombre AS paquete,
-        hp.fecha_inicio,
-        hp.fecha_fin,
-        CASE WHEN hp.fecha_fin IS NULL THEN 'VIGENTE' ELSE 'CERRADA' END AS estado_tarifa,
-        hp.cost_base_dia,
-        COUNT(pc.nro_presupuesto) AS contratos_vendidos,
-        NVL(SUM(pc.cost_total), 0) AS ingresos_usd,
-        ROW_NUMBER() OVER (PARTITION BY p.nombre ORDER BY a.id, p.id, hp.fecha_inicio) AS rn_hom
-    FROM HIST_PRECIOS hp
-    JOIN PAQUETE_TURISTICO p
-      ON p.id = hp.id_paq_turist
-     AND p.id_agencia_viajes = hp.id_agencia_viajes
-    JOIN AGENCIAS_VIAJES a
-      ON a.id = hp.id_agencia_viajes
-    LEFT JOIN PAQUETE_CONTRATOS pc
-      ON pc.id_paq_turist = hp.id_paq_turist
-     AND pc.id_agencia_viajes = hp.id_agencia_viajes
-     AND pc.fecha_emision >= hp.fecha_inicio
-     AND (hp.fecha_fin IS NULL OR pc.fecha_emision <= hp.fecha_fin)
-    WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-      AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(p.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
-      AND ($P{P_FECHA_DESDE} IS NULL OR hp.fecha_inicio >= $P{P_FECHA_DESDE})
-      AND ($P{P_FECHA_HASTA} IS NULL OR hp.fecha_inicio <= $P{P_FECHA_HASTA})
-    GROUP BY a.id, a.nombre, a.pagina_web, p.id, p.nombre, hp.fecha_inicio, hp.fecha_fin, hp.cost_base_dia
+        vw.id_agencia,
+        vw.agencia,
+        vw.web_agencia,
+        vw.id_paquete,
+        vw.paquete,
+        vw.desde_tarifa AS fecha_inicio,
+        vw.hasta_tarifa AS fecha_fin,
+        vw.estado_tarifa,
+        vw.cost_base_dia,
+        vw.contratos_vendidos,
+        vw.ingresos_totales_usd AS ingresos_usd,
+        ROW_NUMBER() OVER (PARTITION BY vw.paquete ORDER BY vw.id_agencia, vw.id_paquete, vw.desde_tarifa) AS rn_hom
+    FROM VW_HISTORICO_COSTOS vw
+    WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+      AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(vw.paquete) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
+      AND ($P{P_FECHA_DESDE} IS NULL OR vw.desde_tarifa >= $P{P_FECHA_DESDE})
+      AND ($P{P_FECHA_HASTA} IS NULL OR vw.desde_tarifa <= $P{P_FECHA_HASTA})
 ) t
 ORDER BY t.cost_base_dia DESC, t.fecha_inicio, t.agencia, t.paquete]]>
 	</queryString>

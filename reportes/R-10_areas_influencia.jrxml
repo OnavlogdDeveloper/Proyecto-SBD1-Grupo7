@@ -11,7 +11,7 @@
               uuid="80100001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
@@ -39,57 +39,41 @@
 
 	<queryString language="SQL">
 		<![CDATA[SELECT DISTINCT
-    a.id AS id_agencia,
-    a.nombre AS agencia,
-    a.pagina_web AS web_agencia,
+    vw.id_agencia_viajes AS id_agencia,
+    vw.nombre_agencia AS agencia,
+    vw.web_agencia,
     ai.id AS id_area_interes,
     ai.nombre AS especializacion,
     NVL(ai.descripcion, 'Área temática turística') AS desc_esp,
-    pa.id AS id_pais,
-    pa.nombre AS pais,
-    DECODE(pa.region_tour,
+    vw.id_pais,
+    vw.pais,
+    DECODE(vw.region_codigo,
         'EUR', 'Europa (EUR)',
         'AMO', 'África y Medio Oriente (AMO)',
         'ANZP', 'Australia, NZ y Pacífico (ANZP)',
         'AS', 'Asia (AS)',
         'MCSA', 'México, Centro y Sudamérica (MCSA)',
         'USACC', 'EE.UU., Canadá y Caribe (USACC)',
-        pa.region_tour) AS region_label,
-    DECODE(pa.continente,
-        'EU', 'Europa (EU)',
-        'AS', 'Asia (AS)',
-        'OC', 'Oceanía (OC)',
-        'AM', 'América (AM)',
-        'AF', 'África (AF)',
-        pa.continente) AS continente_label,
-    c.id AS id_ciudad,
-    c.nombre AS ciudad,
-    c.descrip_turist,
-    p.id AS id_paquete,
-    p.nombre AS paquete,
-    p.duracion_total_dias,
-    p.cantidad_personas
-FROM AGENCIAS_VIAJES a
+        vw.region_codigo) AS region_label,
+    vw.continente || ' (' || vw.continente_codigo || ')' AS continente_label,
+    vw.id_ciudad,
+    vw.ciudad,
+    vw.descripcion_ciudad AS descrip_turist,
+    vw.id_paquete,
+    vw.paquete,
+    vw.duracion_total_dias,
+    vw.cantidad_personas
+FROM VW_ITINERARIO_DETALLADO vw
 JOIN ESPECIALIZACION_DETALLE ed
-  ON ed.id_agencia_viajes = a.id
+  ON ed.id_paquete_turistico = vw.id_paquete
+ AND ed.id_agencia_viajes = vw.id_agencia_viajes
 JOIN AREAS_INTERES ai
   ON ai.id = ed.id_especializacion
-JOIN PAQUETE_TURISTICO p
-  ON p.id = ed.id_paquete_turistico
- AND p.id_agencia_viajes = ed.id_agencia_viajes
-JOIN ITINERARIOS it
-  ON it.id_paq_turist = p.id
- AND it.id_agen_viajes = p.id_agencia_viajes
-JOIN CIUDADES c
-  ON c.id = it.id_ciudad
- AND c.id_pais = it.id_pais
-JOIN PAISES pa
-  ON pa.id = c.id_pais
-WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.nombre_agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND ($P{P_NOMBRE_AREA_INTERES} IS NULL OR TRIM($P{P_NOMBRE_AREA_INTERES}) IS NULL OR UPPER(ai.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AREA_INTERES})) || '%')
-  AND ($P{P_NOMBRE_PAIS} IS NULL OR TRIM($P{P_NOMBRE_PAIS}) IS NULL OR UPPER(pa.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAIS})) || '%')
-  AND ($P{P_NOMBRE_CIUDAD} IS NULL OR TRIM($P{P_NOMBRE_CIUDAD}) IS NULL OR UPPER(c.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_CIUDAD})) || '%')
-ORDER BY a.nombre, a.id, ai.nombre, pa.nombre, c.nombre, p.nombre]]>
+  AND ($P{P_NOMBRE_PAIS} IS NULL OR TRIM($P{P_NOMBRE_PAIS}) IS NULL OR UPPER(vw.pais) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAIS})) || '%')
+  AND ($P{P_NOMBRE_CIUDAD} IS NULL OR TRIM($P{P_NOMBRE_CIUDAD}) IS NULL OR UPPER(vw.ciudad) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_CIUDAD})) || '%')
+ORDER BY vw.nombre_agencia, vw.id_agencia_viajes, ai.nombre, vw.pais, vw.ciudad, vw.paquete]]>
 	</queryString>
 
 	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>

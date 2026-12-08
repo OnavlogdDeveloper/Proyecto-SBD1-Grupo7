@@ -12,7 +12,7 @@
               uuid="80120001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
@@ -37,23 +37,20 @@
 		<queryString language="SQL">
 			<![CDATA[SELECT * FROM (
     SELECT
-        c.nombre || ' (' || pa.nombre || ')' AS destino_label,
-        ROUND(AVG(vv.valor), 2) AS promedio_val
-    FROM VALORACION_VIAJES vv
-    JOIN AGENCIAS_VIAJES a ON a.id = vv.id_agencia_vjes
-    JOIN CIUDADES c ON c.id = vv.id_ciudad AND c.id_pais = vv.id_pais
-    JOIN PAISES pa ON pa.id = c.id_pais
-    WHERE ($P{DS_NOMBRE_AGENCIA} IS NULL OR TRIM($P{DS_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{DS_NOMBRE_AGENCIA})) || '%')
+        vw.ciudad || ' (' || vw.pais || ')' AS destino_label,
+        ROUND(SUM(vw.suma_val) / NULLIF(SUM(vw.opiniones), 0), 2) AS promedio_val
+    FROM VW_RANKING_DESTINOS vw
+    WHERE ($P{DS_NOMBRE_AGENCIA} IS NULL OR TRIM($P{DS_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{DS_NOMBRE_AGENCIA})) || '%')
       AND ($P{DS_CONTINENTE} IS NULL OR TRIM($P{DS_CONTINENTE}) IS NULL
-           OR UPPER(pa.continente) = UPPER(TRIM($P{DS_CONTINENTE}))
-           OR UPPER(DECODE(pa.continente, 'EU','Europa', 'AS','Asia', 'OC','Oceanía', 'AM','América', 'AF','África', pa.continente)) LIKE '%' || UPPER(TRIM($P{DS_CONTINENTE})) || '%')
+           OR UPPER(vw.continente_codigo) = UPPER(TRIM($P{DS_CONTINENTE}))
+           OR UPPER(vw.continente) LIKE '%' || UPPER(TRIM($P{DS_CONTINENTE})) || '%')
       AND ($P{DS_REGION_TOUR} IS NULL OR TRIM($P{DS_REGION_TOUR}) IS NULL
-           OR UPPER(pa.region_tour) = UPPER(TRIM($P{DS_REGION_TOUR}))
-           OR UPPER(DECODE(pa.region_tour, 'EUR','Europa', 'AMO','África y Medio Oriente', 'ANZP','Australia, Nueva Zelanda y Pacífico', 'AS','Asia', 'MCSA','México, Centroamérica y Sudamérica', 'USACC','EE.UU., Canadá y Caribe', pa.region_tour)) LIKE '%' || UPPER(TRIM($P{DS_REGION_TOUR})) || '%')
-      AND ($P{DS_NOMBRE_PAIS} IS NULL OR TRIM($P{DS_NOMBRE_PAIS}) IS NULL OR UPPER(pa.nombre) LIKE '%' || UPPER(TRIM($P{DS_NOMBRE_PAIS})) || '%')
-    GROUP BY pa.id, pa.nombre, c.id, c.nombre
-    HAVING AVG(vv.valor) IS NOT NULL
-    ORDER BY ROUND(AVG(vv.valor), 2) DESC, COUNT(vv.valor) DESC, c.nombre
+           OR UPPER(vw.region_codigo) = UPPER(TRIM($P{DS_REGION_TOUR}))
+           OR UPPER(vw.region_turistica) LIKE '%' || UPPER(TRIM($P{DS_REGION_TOUR})) || '%')
+      AND ($P{DS_NOMBRE_PAIS} IS NULL OR TRIM($P{DS_NOMBRE_PAIS}) IS NULL OR UPPER(vw.pais) LIKE '%' || UPPER(TRIM($P{DS_NOMBRE_PAIS})) || '%')
+    GROUP BY vw.id_pais, vw.pais, vw.id_ciudad, vw.ciudad
+    HAVING SUM(vw.opiniones) > 0
+    ORDER BY ROUND(SUM(vw.suma_val) / NULLIF(SUM(vw.opiniones), 0), 2) DESC, SUM(vw.opiniones) DESC, vw.ciudad
 ) WHERE ROWNUM <= 8]]>
 		</queryString>
 		<field name="DESTINO_LABEL" class="java.lang.String"/>
@@ -80,44 +77,28 @@
 	<!-- Regla RI-18 / Minuta: LEFT JOIN VALORACION_VIAJES + ORDER BY promedio DESC NULLS LAST; GROUP BY incluye PKs para no fusionar homónimos -->
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    pa.id AS id_pais,
-    pa.nombre AS pais,
-    c.id AS id_ciudad,
-    c.nombre AS ciudad,
-    p.id AS id_paquete,
-    p.nombre AS paquete,
-    a.id AS id_agencia,
-    a.nombre AS agencia,
-    COUNT(vv.valor) AS opiniones,
-    MIN(vv.valor) AS min_val,
-    MAX(vv.valor) AS max_val,
-    ROUND(AVG(vv.valor), 2) AS promedio_val
-FROM ITINERARIOS it
-JOIN PAQUETE_TURISTICO p
-  ON p.id = it.id_paq_turist
- AND p.id_agencia_viajes = it.id_agen_viajes
-JOIN AGENCIAS_VIAJES a
-  ON a.id = p.id_agencia_viajes
-JOIN CIUDADES c
-  ON c.id = it.id_ciudad
- AND c.id_pais = it.id_pais
-JOIN PAISES pa
-  ON pa.id = c.id_pais
-LEFT JOIN VALORACION_VIAJES vv
-  ON vv.id_paq_turistico = p.id
- AND vv.id_agencia_vjes = p.id_agencia_viajes
- AND vv.id_ciudad = c.id
- AND vv.id_pais = pa.id
-WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+    vw.id_pais,
+    vw.pais,
+    vw.id_ciudad,
+    vw.ciudad,
+    vw.id_paquete,
+    vw.paquete,
+    vw.id_agencia,
+    vw.agencia,
+    vw.opiniones,
+    vw.min_val,
+    vw.max_val,
+    vw.promedio_val
+FROM VW_RANKING_DESTINOS vw
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND ($P{P_CONTINENTE} IS NULL OR TRIM($P{P_CONTINENTE}) IS NULL
-       OR UPPER(pa.continente) = UPPER(TRIM($P{P_CONTINENTE}))
-       OR UPPER(DECODE(pa.continente, 'EU','Europa', 'AS','Asia', 'OC','Oceanía', 'AM','América', 'AF','África', pa.continente)) LIKE '%' || UPPER(TRIM($P{P_CONTINENTE})) || '%')
+       OR UPPER(vw.continente_codigo) = UPPER(TRIM($P{P_CONTINENTE}))
+       OR UPPER(vw.continente) LIKE '%' || UPPER(TRIM($P{P_CONTINENTE})) || '%')
   AND ($P{P_REGION_TOUR} IS NULL OR TRIM($P{P_REGION_TOUR}) IS NULL
-       OR UPPER(pa.region_tour) = UPPER(TRIM($P{P_REGION_TOUR}))
-       OR UPPER(DECODE(pa.region_tour, 'EUR','Europa', 'AMO','África y Medio Oriente', 'ANZP','Australia, Nueva Zelanda y Pacífico', 'AS','Asia', 'MCSA','México, Centroamérica y Sudamérica', 'USACC','EE.UU., Canadá y Caribe', pa.region_tour)) LIKE '%' || UPPER(TRIM($P{P_REGION_TOUR})) || '%')
-  AND ($P{P_NOMBRE_PAIS} IS NULL OR TRIM($P{P_NOMBRE_PAIS}) IS NULL OR UPPER(pa.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAIS})) || '%')
-GROUP BY pa.id, pa.nombre, c.id, c.nombre, p.id, p.nombre, a.id, a.nombre
-ORDER BY ROUND(AVG(vv.valor), 2) DESC NULLS LAST, COUNT(vv.valor) DESC, pa.nombre, c.nombre, a.nombre]]>
+       OR UPPER(vw.region_codigo) = UPPER(TRIM($P{P_REGION_TOUR}))
+       OR UPPER(vw.region_turistica) LIKE '%' || UPPER(TRIM($P{P_REGION_TOUR})) || '%')
+  AND ($P{P_NOMBRE_PAIS} IS NULL OR TRIM($P{P_NOMBRE_PAIS}) IS NULL OR UPPER(vw.pais) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAIS})) || '%')
+ORDER BY vw.promedio_val DESC NULLS LAST, vw.opiniones DESC, vw.pais, vw.ciudad, vw.agencia]]>
 	</queryString>
 
 	<field name="ID_PAIS" class="java.math.BigDecimal"/>

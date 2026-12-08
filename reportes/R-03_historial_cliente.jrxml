@@ -3,7 +3,7 @@
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-03_historial_cliente" pageWidth="792" pageHeight="612" orientation="Landscape" whenNoDataType="NoDataSection" columnWidth="720" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80030001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
 			<conditionExpression><![CDATA[$V{grp_cliente_COUNT} % 2 == 0]]></conditionExpression>
@@ -41,53 +41,34 @@
 	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    cl.id_general AS id_cliente,
-    UPPER(TRIM(cl.tipo)) AS tipo_cliente,
-    TO_CHAR(cl.doc_identidad_rif) AS doc_rif,
-    TRIM(cl.nombre || ' ' || NVL(cl.primer_apellido || ' ', '') || NVL(cl.segundo_apellido, '')) AS nombre_cliente,
-    NVL((SELECT LISTAGG('CLI-' || LPAD(ra2.nro_cliente, 3, '0') || ' (' || av2.nombre || ')', ' • ') WITHIN GROUP (ORDER BY av2.nombre)
-         FROM REG_AGENCIAS ra2
-         JOIN AGENCIAS_VIAJES av2 ON av2.id = ra2.id_agen_viajes
-         WHERE ra2.id_cliente = cl.id_general), '-') AS registros_agencias,
-    'PRES-' || LPAD(pc.nro_presupuesto, 4, '0') AS cod_presupuesto,
-    'FAC-' || LPAD(pc.nro_factura, 4, '0') AS cod_factura,
-    pc.fecha_emision,
-    pc.fecha_aprob,
-    pc.fecha_salida,
-    a.nombre AS agencia,
-    pt.nombre AS paquete,
-    pc.id_asesor,
-    NVL2(asv.id, TRIM(asv.nombre || ' ' || asv.apellido), 'Sin asesor asignado') AS asesor_asignado,
-    (SELECT COUNT(*)
-     FROM DET_PASAJEROS dp
-     WHERE dp.id_pqte_contr = pc.nro_presupuesto
-       AND dp.id_pqte_turist = pc.id_paq_turist
-       AND dp.id_agen_vje = pc.id_agencia_viajes) AS cant_viajeros,
-    pc.cost_total AS monto_usd
-FROM CLIENTES cl
-JOIN REG_AGENCIAS ra
-  ON ra.id_cliente = cl.id_general
-JOIN PAQUETE_CONTRATOS pc
-  ON pc.nro_reg_client = ra.nro_cliente
- AND pc.id_agencia_viajes = ra.id_agen_viajes
-JOIN AGENCIAS_VIAJES a
-  ON a.id = pc.id_agencia_viajes
-JOIN PAQUETE_TURISTICO pt
-  ON pt.id = pc.id_paq_turist
- AND pt.id_agencia_viajes = pc.id_agencia_viajes
-LEFT JOIN ASESOR_VIAJES asv
-  ON asv.id = pc.id_asesor
-WHERE ($P{P_NOMBRE_CLIENTE} IS NULL OR TRIM($P{P_NOMBRE_CLIENTE}) = ''
-       OR UPPER(TRIM(cl.nombre || ' ' || NVL(cl.primer_apellido || ' ', '') || NVL(cl.segundo_apellido, ''))) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_CLIENTE})) || '%')
+    vw.id_cliente,
+    vw.tipo_cliente,
+    vw.doc_rif,
+    vw.nombre_cliente,
+    vw.registros_agencias,
+    vw.cod_presupuesto,
+    vw.cod_factura,
+    vw.fecha_emision_dt AS fecha_emision,
+    vw.fecha_aprob_dt AS fecha_aprob,
+    vw.fecha_salida_dt AS fecha_salida,
+    vw.agencia,
+    vw.paquete,
+    vw.id_asesor,
+    vw.asesor_nombre AS asesor_asignado,
+    vw.cant_viajeros,
+    vw.monto_total_usd AS monto_usd
+FROM VW_CONTRATOS_FACTURACION vw
+WHERE ($P{P_NOMBRE_CLIENTE} IS NULL OR TRIM($P{P_NOMBRE_CLIENTE}) IS NULL
+       OR UPPER(vw.nombre_cliente) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_CLIENTE})) || '%')
   AND (
-      $P{P_DOC_RIF} IS NULL OR TRIM($P{P_DOC_RIF}) = ''
-      OR TO_CHAR(cl.doc_identidad_rif) LIKE '%' || TRIM($P{P_DOC_RIF}) || '%'
-      OR UPPER('CLI-' || LPAD(ra.nro_cliente, 3, '0')) = UPPER(TRIM($P{P_DOC_RIF}))
+      $P{P_DOC_RIF} IS NULL OR TRIM($P{P_DOC_RIF}) IS NULL
+      OR vw.doc_rif LIKE '%' || TRIM($P{P_DOC_RIF}) || '%'
+      OR UPPER(vw.cod_cliente) = UPPER(TRIM($P{P_DOC_RIF}))
   )
-  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) = '' OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-  AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(pc.fecha_emision) >= TRUNC($P{P_FECHA_DESDE}))
-  AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(pc.fecha_emision) <= TRUNC($P{P_FECHA_HASTA}))
-ORDER BY cl.nombre, cl.id_general, pc.fecha_emision DESC, pc.nro_presupuesto DESC]]>
+  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(vw.fecha_emision_dt) >= TRUNC($P{P_FECHA_DESDE}))
+  AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(vw.fecha_emision_dt) <= TRUNC($P{P_FECHA_HASTA}))
+ORDER BY vw.nombre_cliente, vw.id_cliente, vw.fecha_emision_dt DESC, vw.nro_presupuesto_num DESC]]>
 	</queryString>
 	<field name="ID_CLIENTE" class="java.math.BigDecimal"/>
 	<field name="TIPO_CLIENTE" class="java.lang.String"/>

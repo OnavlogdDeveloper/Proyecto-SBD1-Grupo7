@@ -11,7 +11,7 @@
               uuid="80130001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
@@ -41,47 +41,26 @@
 
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    pc.nro_presupuesto,
-    pc.id_paq_turist,
-    'PRES-' || LPAD(pc.nro_presupuesto, 4, '0') AS cod_presupuesto,
-    'FAC-' || LPAD(pc.nro_factura, 4, '0') AS cod_factura,
-    a.id AS id_agencia,
-    a.nombre AS agencia,
-    a.pagina_web AS web_agencia,
-    p.nombre AS paquete,
-    pc.fecha_salida,
-    pc.fecha_salida + p.duracion_total_dias AS fecha_retorno,
-    TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), TRUNC(SYSDATE)) - (pc.fecha_salida + p.duracion_total_dias)) AS dias_sin_valorar,
-    v.id_general AS id_viajero,
-    TRIM(v.primer_nombre || ' ' || NVL(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido) AS nombre_viajero,
-    DECODE(v.genero, 'F', 'Femenino', 'M', 'Masculino', v.genero) AS genero_label,
-    TRUNC(MONTHS_BETWEEN(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE), v.fecha_nacimiento) / 12) AS edad,
-    NVL2(rp.nro_viajero, 'VJR-' || LPAD(rp.nro_viajero, 3, '0'), 'Sin registro') AS nro_reg_viajero
-FROM PAQUETE_CONTRATOS pc
-JOIN PAQUETE_TURISTICO p
-  ON p.id = pc.id_paq_turist
- AND p.id_agencia_viajes = pc.id_agencia_viajes
-JOIN AGENCIAS_VIAJES a
-  ON a.id = pc.id_agencia_viajes
-JOIN DET_PASAJEROS dp
-  ON dp.id_pqte_contr = pc.nro_presupuesto
- AND dp.id_pqte_turist = pc.id_paq_turist
- AND dp.id_agen_vje = pc.id_agencia_viajes
-JOIN VIAJEROS v
-  ON v.id_general = dp.id_vjro
-LEFT JOIN REG_PASAJEROS rp
-  ON rp.id_viajero = v.id_general
- AND rp.id_agen_viaje = pc.id_agencia_viajes
-WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-  AND (pc.fecha_salida + p.duracion_total_dias + 15) <= TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE))
-  AND NOT EXISTS (
-      SELECT 1
-      FROM VALORACION_VIAJES vv
-      WHERE vv.id_paq_cont = pc.nro_presupuesto
-        AND vv.id_paq_turistico = pc.id_paq_turist
-        AND vv.id_agencia_vjes = pc.id_agencia_viajes
-  )
-ORDER BY a.nombre, a.id, dias_sin_valorar DESC, pc.nro_presupuesto, v.primer_apellido, v.primer_nombre]]>
+    vw.nro_presupuesto,
+    vw.id_paq_turist,
+    vw.cod_presupuesto,
+    vw.cod_factura,
+    vw.id_agencia,
+    vw.agencia,
+    vw.web_agencia,
+    vw.paquete,
+    vw.fecha_salida,
+    vw.fecha_retorno,
+    TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), TRUNC(SYSDATE)) - vw.fecha_retorno) AS dias_sin_valorar,
+    vw.id_viajero,
+    vw.nombre_viajero,
+    vw.genero_label,
+    TRUNC(MONTHS_BETWEEN(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE), vw.fecha_nacimiento) / 12) AS edad,
+    vw.nro_reg_viajero
+FROM VW_VIAJES_PENDIENTES_VALORACION vw
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND vw.fecha_limite_valoracion <= TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE))
+ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, vw.primer_apellido, vw.primer_nombre]]>
 	</queryString>
 
 	<field name="NRO_PRESUPUESTO" class="java.math.BigDecimal"/>

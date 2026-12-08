@@ -3,7 +3,7 @@
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-02_expediente_viajero" pageWidth="612" pageHeight="792" whenNoDataType="NoDataSection" columnWidth="540" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80020001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
 			<conditionExpression><![CDATA[$V{grp_viajero_COUNT} % 2 == 0]]></conditionExpression>
@@ -39,64 +39,45 @@
 	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    v.id_general AS id_viajero,
-    REGEXP_REPLACE(TRIM(v.primer_nombre || ' ' || NVL(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido), ' +', ' ') AS nombre_viajero,
-    DECODE(UPPER(TRIM(v.genero)), 'F', 'Femenino', 'M', 'Masculino', v.genero) AS genero_label,
-    v.fecha_nacimiento,
-    TRUNC(MONTHS_BETWEEN(SYSDATE, v.fecha_nacimiento) / 12) AS edad_actual,
-    NVL((SELECT LISTAGG(TO_CHAR(ps.numero) || ' (' || pa.nombre || ')', ' • ') WITHIN GROUP (ORDER BY ps.numero)
-         FROM PASAPORTES ps
-         JOIN PAISES pa ON pa.id = ps.id_pais
-         WHERE ps.id_viajero = v.id_general), 'Sin pasaportes registrados') AS pasaportes_info,
-    NVL((SELECT LISTAGG('VJR-' || LPAD(rp.nro_viajero, 3, '0') || ' (' || av2.nombre || ')', ' • ') WITHIN GROUP (ORDER BY av2.nombre)
-         FROM REG_PASAJEROS rp
-         JOIN AGENCIAS_VIAJES av2 ON av2.id = rp.id_agen_viaje
-         WHERE rp.id_viajero = v.id_general), 'Sin registros en agencias') AS registros_agencias,
-    'PRES-' || LPAD(pc.nro_presupuesto, 4, '0') AS cod_presupuesto,
-    'FAC-' || LPAD(pc.nro_factura, 4, '0') AS cod_factura,
-    a.id AS id_agencia,
-    a.nombre AS agencia,
-    pt.nombre AS paquete,
-    pc.fecha_salida,
-    pc.fecha_salida + pt.duracion_total_dias AS fecha_retorno,
-    pt.duracion_total_dias,
-    CASE
-        WHEN pc.fecha_salida > TRUNC(SYSDATE) THEN 'PRÓXIMO'
-        WHEN (pc.fecha_salida + pt.duracion_total_dias) < TRUNC(SYSDATE) THEN 'CONCLUIDO'
-        ELSE 'EN CURSO'
-    END AS estado_viaje
-FROM VIAJEROS v
-JOIN DET_PASAJEROS dp
-  ON dp.id_vjro = v.id_general
-JOIN PAQUETE_CONTRATOS pc
-  ON pc.nro_presupuesto = dp.id_pqte_contr
- AND pc.id_paq_turist = dp.id_pqte_turist
- AND pc.id_agencia_viajes = dp.id_agen_vje
-JOIN PAQUETE_TURISTICO pt
-  ON pt.id = pc.id_paq_turist
- AND pt.id_agencia_viajes = pc.id_agencia_viajes
-JOIN AGENCIAS_VIAJES a
-  ON a.id = pc.id_agencia_viajes
-WHERE ($P{P_NOMBRE_VIAJERO} IS NULL OR TRIM($P{P_NOMBRE_VIAJERO}) = ''
-       OR UPPER(TRIM(v.primer_nombre || ' ' || NVL(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido)) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_VIAJERO})) || '%')
+    vw.id_viajero,
+    vw.nombre_viajero,
+    vw.genero_label,
+    vw.fecha_nacimiento,
+    vw.edad_actual,
+    vw.pasaportes_info,
+    vw.registros_agencias,
+    vw.cod_presupuesto,
+    vw.cod_factura,
+    vw.id_agencia,
+    vw.agencia,
+    vw.paquete_contratado AS paquete,
+    vw.fecha_salida,
+    vw.fecha_retorno,
+    vw.duracion_total_dias,
+    vw.estado_viaje
+FROM VW_EXPEDIENTE_VIAJERO vw
+WHERE vw.nro_presupuesto IS NOT NULL
+  AND vw.id_agencia IS NOT NULL
+  AND ($P{P_NOMBRE_VIAJERO} IS NULL OR TRIM($P{P_NOMBRE_VIAJERO}) IS NULL
+       OR UPPER(vw.nombre_viajero) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_VIAJERO})) || '%')
   AND (
-      $P{P_NRO_PASAPORTE} IS NULL OR TRIM($P{P_NRO_PASAPORTE}) = ''
+      $P{P_NRO_PASAPORTE} IS NULL OR TRIM($P{P_NRO_PASAPORTE}) IS NULL
       OR EXISTS (
           SELECT 1 FROM PASAPORTES ps2
-          WHERE ps2.id_viajero = v.id_general
+          WHERE ps2.id_viajero = vw.id_viajero
             AND TO_CHAR(ps2.numero) LIKE '%' || TRIM($P{P_NRO_PASAPORTE}) || '%'
       )
       OR EXISTS (
           SELECT 1 FROM REG_PASAJEROS rp2
-          WHERE rp2.id_viajero = v.id_general
+          WHERE rp2.id_viajero = vw.id_viajero
             AND (UPPER('VJR-' || LPAD(rp2.nro_viajero, 3, '0')) = UPPER(TRIM($P{P_NRO_PASAPORTE}))
                  OR TO_CHAR(rp2.nro_viajero) = TRIM($P{P_NRO_PASAPORTE}))
       )
   )
-  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) = '' OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-  AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(pc.fecha_salida) >= TRUNC($P{P_FECHA_DESDE}))
-  AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(pc.fecha_salida) <= TRUNC($P{P_FECHA_HASTA}))
-ORDER BY v.primer_apellido, v.primer_nombre, v.id_general, pc.fecha_salida DESC]]>
+  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(vw.fecha_salida) >= TRUNC($P{P_FECHA_DESDE}))
+  AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(vw.fecha_salida) <= TRUNC($P{P_FECHA_HASTA}))
+ORDER BY vw.primer_apellido, vw.primer_nombre, vw.id_viajero, vw.fecha_salida DESC]]>
 	</queryString>
 	<field name="ID_VIAJERO" class="java.math.BigDecimal"/>
 	<field name="NOMBRE_VIAJERO" class="java.lang.String"/>

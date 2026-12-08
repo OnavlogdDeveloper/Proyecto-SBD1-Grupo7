@@ -3,7 +3,7 @@
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="R-05_historial_asesores" pageWidth="792" pageHeight="612" orientation="Landscape" whenNoDataType="NoDataSection" columnWidth="720" leftMargin="36" rightMargin="36" topMargin="36" bottomMargin="36" uuid="80050001-1111-4000-8000-000000000001">
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle SBD1 Grupo 7 (XEPDB1)"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
-	<template><![CDATA["plantilla_grupo7.jrtx"]]></template>
+	<template><![CDATA["../plantilla/plantilla_grupo7.jrtx"]]></template>
 	<style name="Style_Detail_Zebra" style="Style_Detail">
 		<conditionalStyle>
 			<conditionExpression><![CDATA[$V{grp_estado_COUNT} % 2 == 0]]></conditionExpression>
@@ -38,56 +38,30 @@
 	</parameter>
 	<queryString language="SQL">
 		<![CDATA[SELECT
-    t.id_agencia,
-    t.agencia,
-    t.web_agencia,
-    t.id_asesor,
-    t.doc_identidad,
-    t.nombre_asesor,
-    t.especializaciones,
-    t.fecha_inicio,
-    t.fecha_fin,
-    t.estado_vigencia,
-    t.orden_estado,
-    t.contratos_atendidos,
-    CASE WHEN t.estado_vigencia = 'ACTIVO' THEN 1 ELSE 0 END AS es_activo,
-    CASE WHEN t.estado_vigencia = 'HISTÓRICO' THEN 1 ELSE 0 END AS es_historico
-FROM (
-    SELECT
-        a.id AS id_agencia,
-        a.nombre AS agencia,
-        a.pagina_web AS web_agencia,
-        asv.id AS id_asesor,
-        TO_CHAR(asv.doc_identidad) AS doc_identidad,
-        TRIM(asv.nombre || ' ' || asv.apellido) AS nombre_asesor,
-        NVL((SELECT LISTAGG(DISTINCT ai.nombre, ', ') WITHIN GROUP (ORDER BY ai.nombre)
-             FROM ESPECIALIZACION_DETALLE ed
-             JOIN AREAS_INTERES ai ON ai.id = ed.id_especializacion
-             WHERE ed.id_asesor_viajes = asv.id
-               AND ed.id_agencia_viajes = a.id), 'Sin especialización registrada') AS especializaciones,
-        aa.fecha_inicio,
-        aa.fecha_fin,
-        CASE WHEN aa.fecha_fin IS NULL OR TRUNC(aa.fecha_fin) >= TRUNC(SYSDATE) THEN 'ACTIVO' ELSE 'HISTÓRICO' END AS estado_vigencia,
-        CASE WHEN aa.fecha_fin IS NULL OR TRUNC(aa.fecha_fin) >= TRUNC(SYSDATE) THEN 1 ELSE 2 END AS orden_estado,
-        (SELECT COUNT(DISTINCT pc.nro_presupuesto)
-         FROM PAQUETE_CONTRATOS pc
-         WHERE pc.id_asesor = asv.id
-           AND pc.id_agencia_viajes = a.id) AS contratos_atendidos
-    FROM AGENCIAS_VIAJES a
-    JOIN AGENCIAS_ASESORES aa
-      ON aa.id_agencia_viajes = a.id
-    JOIN ASESOR_VIAJES asv
-      ON asv.id = aa.id_asesor_viajes
-    WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) = '' OR UPPER(a.nombre) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-      AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(aa.fecha_inicio) >= TRUNC($P{P_FECHA_DESDE}))
-      AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(aa.fecha_inicio) <= TRUNC($P{P_FECHA_HASTA}))
-) t
-WHERE (
-    $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) = '' OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
-    OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND t.estado_vigencia = 'ACTIVO')
-    OR (UPPER(TRIM($P{P_ESTADO})) IN ('HISTORICO', 'HISTÓRICO', 'HISTORICOS', 'HISTÓRICOS') AND t.estado_vigencia = 'HISTÓRICO')
-)
-ORDER BY t.agencia, t.id_agencia, t.orden_estado, t.fecha_inicio DESC, t.nombre_asesor]]>
+    vw.id_agencia,
+    vw.agencia,
+    vw.web_agencia,
+    vw.id_asesor,
+    TO_CHAR(vw.doc_identidad) AS doc_identidad,
+    vw.nombre_asesor,
+    vw.especializaciones,
+    vw.fecha_inicio,
+    vw.fecha_fin,
+    vw.estado_vigencia,
+    vw.orden_estado,
+    vw.contratos_atendidos,
+    CASE WHEN vw.estado_vigencia = 'ACTIVO' THEN 1 ELSE 0 END AS es_activo,
+    CASE WHEN vw.estado_vigencia = 'HISTÓRICO' THEN 1 ELSE 0 END AS es_historico
+FROM VW_HISTORIAL_ASESORES vw
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+  AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(vw.fecha_inicio) >= TRUNC($P{P_FECHA_DESDE}))
+  AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(vw.fecha_inicio) <= TRUNC($P{P_FECHA_HASTA}))
+  AND (
+      $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) IS NULL OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
+      OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND vw.estado_vigencia = 'ACTIVO')
+      OR (UPPER(TRIM($P{P_ESTADO})) IN ('HISTORICO', 'HISTÓRICO', 'HISTORICOS', 'HISTÓRICOS') AND vw.estado_vigencia = 'HISTÓRICO')
+  )
+ORDER BY vw.agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.nombre_asesor]]>
 	</queryString>
 	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
 	<field name="AGENCIA" class="java.lang.String"/>
