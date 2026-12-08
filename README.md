@@ -90,7 +90,7 @@ La carpeta [`casos_de_prueba/`](./casos_de_prueba/) centraliza los scripts de va
 
 ## 5. Reportes Parametrizados (Jaspersoft Studio 9.0.3)
 
-La carpeta [`reportes/`](./reportes/) almacena el código fuente **`.jrxml`** de los 14 reportes parametrizados (`R-01` al `R-13` y el consolidado `contratos_facturacion.jrxml`), mientras que [`plantilla/`](./plantilla/) centraliza la plantilla de estilos compartida (`plantilla_grupo7.jrtx`) y las plantillas base:
+La carpeta [`reportes/`](./reportes/) almacena el código fuente **`.jrxml`** de los 14 reportes parametrizados (`R-01` al `R-14`), mientras que [`plantilla/`](./plantilla/) centraliza la plantilla de estilos compartida (`plantilla_grupo7.jrtx`) y las plantillas base:
 
 - [`reportes/README.md`](./reportes/README.md): Inventario completo de los 14 reportes, vistas `VW_*`, parámetros y reglas de negocio aplicadas.
 - **Guía de Formato y Estilo de Reportes:** [Abrir en Google Docs](https://docs.google.com/document/d/1G06nQE0qgsv15qUa8xHHse_5I061dISk_hgTVKwqfKE/edit)

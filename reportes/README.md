@@ -1,6 +1,6 @@
 # Reportes Parametrizados (Jaspersoft Studio 9.0.3) — Grupo 7
 
-Carpeta del repositorio destinada al control de versiones del código fuente **`.jrxml`** de los **14 reportes parametrizados** (`R-01` al `R-13` + reporte consolidado `contratos_facturacion.jrxml`) del caso de estudio **Viajes y Turismo**, conectados a **Oracle Database 21c Express Edition (XE)** (`XEPDB1`).
+Carpeta del repositorio destinada al control de versiones del código fuente **`.jrxml`** de los **14 reportes parametrizados** (`R-01` al `R-14`) del caso de estudio **Viajes y Turismo**, conectados a **Oracle Database 21c Express Edition (XE)** (`XEPDB1`).
 
 > **Nota de versionamiento:** El archivo `.gitignore` excluye los compilados binarios (`*.jasper`). Para ejecutar o previsualizar los reportes, abrir los `.jrxml` en **Jaspersoft Studio Professional 9.0.3** con el Data Adapter **`Oracle SBD1 Grupo 7 (XEPDB1)`** y el controlador `ojdbc11.jar`.
 
@@ -14,11 +14,11 @@ Carpeta del repositorio destinada al control de versiones del código fuente **`
 | [`base_portrait_grupo7.jrxml`](../plantilla/base_portrait_grupo7.jrxml) | Plantilla base Carta Vertical (`612 × 792 px`, márgenes `36 px`) con banner, barra de filtros, pie de página y banda `No Data`. |
 | [`base_landscape_grupo7.jrxml`](../plantilla/base_landscape_grupo7.jrxml) | Plantilla base Carta Horizontal (`792 × 612 px`, márgenes `36 px`) con banner, barra de filtros, pie de página y banda `No Data`. |
 
-Todos los reportes (`R-01` al `R-13` y `contratos_facturacion.jrxml`) referencian `"../plantilla/plantilla_grupo7.jrtx"` y consultan directamente las vistas `VW_*` definidas en `scripts/01_ddl_estructura.sql` (manteniendo acceso a tablas base únicamente en `R-08` subtabla de servicios `DET_SERVICIOS` y `R-10` desglose temático `ESPECIALIZACION_DETALLE`/`AREAS_INTERES` donde no existe vista dedicada).
+Todos los reportes (`R-01` al `R-14`) referencian `"../plantilla/plantilla_grupo7.jrtx"` y consultan directamente las vistas `VW_*` definidas en `scripts/01_ddl_estructura.sql` (manteniendo acceso a tablas base únicamente en `R-08` subtabla de servicios `DET_SERVICIOS` y `R-10` desglose temático `ESPECIALIZACION_DETALLE`/`AREAS_INTERES` donde no existe vista dedicada).
 
 ---
 
-## 2. Inventario de Reportes (R-01 al R-13 + Consolidado de Facturación)
+## 2. Inventario de Reportes (R-01 al R-14)
 
 Todos los reportes utilizan **parámetros significativos orientados a los usuarios/clientes** (sin IDs internos) y separan automáticamente en páginas independientes cualquier coincidencia múltiple u homónimo.
 
@@ -45,11 +45,11 @@ Todos los reportes utilizan **parámetros significativos orientados a los usuari
 | **R-12** | [`R-12_ranking_valoraciones.jrxml`](./R-12_ranking_valoraciones.jrxml) | Horizontal | Ranking **RI-18** (`DESC NULLS LAST` sin imputar ceros) + gráfico de barras horizontales Top Destinos (escala 0–10). |
 | **R-13** | [`R-13_viajes_pendientes_valoracion.jrxml`](./R-13_viajes_pendientes_valoracion.jrxml) | Horizontal | `VW_VIAJES_PENDIENTES_VALORACION`, ventana de 15 días, edad a fecha de corte (`fn_calcular_edad_viajero`) y prioridades `ALTA`/`MEDIA`. |
 
-### Reporte Adicional — Consolidado de Contratos y Facturación
+### Reporte Adicional — Consolidado de Contratos y Facturación (R-14)
 
 | Código | Archivo `.jrxml` | Orientación | Reglas / Aspectos Clave |
 | :--- | :--- | :--- | :--- |
-| **VW_CF** | [`contratos_facturacion.jrxml`](./contratos_facturacion.jrxml) | Horizontal | Consolidado de presupuestos, facturas emitidas, clientes, pasajeros y montos en USD sobre `VW_CONTRATOS_FACTURACION` con 4 tarjetas KPI globales. |
+| **R-14** | [`R-14_contratos_facturacion.jrxml`](./R-14_contratos_facturacion.jrxml) | Horizontal | Consolidado de presupuestos, facturas emitidas, clientes, pasajeros y montos en USD sobre `VW_CONTRATOS_FACTURACION` con 4 tarjetas KPI globales. |
 
 ---
 
