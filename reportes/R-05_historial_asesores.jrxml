@@ -16,10 +16,10 @@
 			<style forecolor="#305F72" isItalic="true"/>
 		</conditionalStyle>
 	</style>
-	<style name="Style_Badge_Vigencia" style="Style_Base" mode="Opaque" forecolor="#FFFFFF" backcolor="#305F72" hTextAlign="Center" fontSize="7.5" isBold="true">
-		<box topPadding="2" leftPadding="5" bottomPadding="2" rightPadding="5"/>
+	<style name="Style_Badge_Vigencia" style="Style_Base" mode="Opaque" forecolor="#FFFFFF" backcolor="#305F72" hTextAlign="Center" fontSize="7" isBold="true">
+		<box topPadding="2" leftPadding="3" bottomPadding="2" rightPadding="3"/>
 		<conditionalStyle>
-			<conditionExpression><![CDATA["HISTÓRICO".equals($F{ESTADO_VIGENCIA})]]></conditionExpression>
+			<conditionExpression><![CDATA["FINALIZADO".equals($F{ESTADO_VIGENCIA})]]></conditionExpression>
 			<style mode="Opaque" forecolor="#FFFFFF" backcolor="#91948C"/>
 		</conditionalStyle>
 	</style>
@@ -28,7 +28,7 @@
 		<defaultValueExpression><![CDATA["Caribe Total"]]></defaultValueExpression>
 	</parameter>
 	<parameter name="P_ESTADO" class="java.lang.String">
-		<parameterDescription><![CDATA[Estado de vigencia: ACTIVO, HISTORICO o TODOS / vacío (opcional)]]></parameterDescription>
+		<parameterDescription><![CDATA[Estado de vigencia: ACTIVO, FINALIZADO o TODOS / vacío (opcional)]]></parameterDescription>
 	</parameter>
 	<parameter name="P_FECHA_DESDE" class="java.util.Date">
 		<parameterDescription><![CDATA[Fecha de inicio de vinculación desde (opcional)]]></parameterDescription>
@@ -51,7 +51,7 @@
     vw.orden_estado,
     vw.contratos_atendidos,
     CASE WHEN vw.estado_vigencia = 'ACTIVO' THEN 1 ELSE 0 END AS es_activo,
-    CASE WHEN vw.estado_vigencia = 'HISTÓRICO' THEN 1 ELSE 0 END AS es_historico
+    CASE WHEN vw.estado_vigencia = 'FINALIZADO' THEN 1 ELSE 0 END AS es_finalizado
 FROM VW_HISTORIAL_ASESORES vw
 WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(vw.fecha_inicio) >= TRUNC($P{P_FECHA_DESDE}))
@@ -59,7 +59,7 @@ WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPP
   AND (
       $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) IS NULL OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
       OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND vw.estado_vigencia = 'ACTIVO')
-      OR (UPPER(TRIM($P{P_ESTADO})) IN ('HISTORICO', 'HISTÓRICO', 'HISTORICOS', 'HISTÓRICOS') AND vw.estado_vigencia = 'HISTÓRICO')
+      OR (UPPER(TRIM($P{P_ESTADO})) IN ('FINALIZADO', 'FINALIZADOS', 'FINALIZADA', 'FINALIZADAS') AND vw.estado_vigencia = 'FINALIZADO')
   )
 ORDER BY vw.agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.nombre_asesor]]>
 	</queryString>
@@ -76,12 +76,12 @@ ORDER BY vw.agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.no
 	<field name="ORDEN_ESTADO" class="java.math.BigDecimal"/>
 	<field name="CONTRATOS_ATENDIDOS" class="java.math.BigDecimal"/>
 	<field name="ES_ACTIVO" class="java.lang.Integer"/>
-	<field name="ES_HISTORICO" class="java.lang.Integer"/>
+	<field name="ES_FINALIZADO" class="java.lang.Integer"/>
 	<variable name="GRP_ACTIVOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
 		<variableExpression><![CDATA[$F{ES_ACTIVO}]]></variableExpression>
 	</variable>
-	<variable name="GRP_HISTORICOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
-		<variableExpression><![CDATA[$F{ES_HISTORICO}]]></variableExpression>
+	<variable name="GRP_FINALIZADOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
+		<variableExpression><![CDATA[$F{ES_FINALIZADO}]]></variableExpression>
 	</variable>
 	<variable name="GRP_CONTRATOS_AG" class="java.math.BigDecimal" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
 		<variableExpression><![CDATA[$F{CONTRATOS_ATENDIDOS}]]></variableExpression>
@@ -150,14 +150,14 @@ ORDER BY vw.agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.no
 						<textElement>
 							<font fontName="DejaVu Sans" size="6.8" isBold="true"/>
 						</textElement>
-						<text><![CDATA[ASESORES HISTÓRICOS]]></text>
+						<text><![CDATA[ASESORES FINALIZADOS]]></text>
 					</staticText>
 					<textField evaluationTime="Group" evaluationGroup="grp_agencia">
 						<reportElement x="0" y="18" width="100" height="24" forecolor="#1A343D" uuid="80050110-1111-4000-8000-000000000110"/>
 						<textElement verticalAlignment="Middle">
 							<font fontName="DejaVu Sans" size="15" isBold="true"/>
 						</textElement>
-						<textFieldExpression><![CDATA[$V{GRP_HISTORICOS} == null ? 0 : $V{GRP_HISTORICOS}]]></textFieldExpression>
+						<textFieldExpression><![CDATA[$V{GRP_FINALIZADOS} == null ? 0 : $V{GRP_FINALIZADOS}]]></textFieldExpression>
 					</textField>
 				</frame>
 				<frame>
@@ -208,7 +208,7 @@ ORDER BY vw.agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.no
 					<textElement>
 						<font size="9"/>
 					</textElement>
-					<textFieldExpression><![CDATA["VIGENCIA DE ASESORES: " + ("ACTIVO".equals($F{ESTADO_VIGENCIA}) ? "ACTIVOS / VIGENTES" : "HISTÓRICOS / EGRESADOS")]]></textFieldExpression>
+					<textFieldExpression><![CDATA["VIGENCIA DE ASESORES: " + ("ACTIVO".equals($F{ESTADO_VIGENCIA}) ? "ACTIVOS / VIGENTES" : "FINALIZADOS")]]></textFieldExpression>
 				</textField>
 				<!-- Encabezado Tabla 7 Columnas (720 px exactos) -->
 				<staticText>
@@ -373,7 +373,7 @@ ORDER BY vw.agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.no
 			<frame>
 				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="556" y="0" width="74" height="24" uuid="80050406-1111-4000-8000-000000000406"/>
 				<textField>
-					<reportElement style="Style_Badge_Vigencia" x="2" y="1" width="60" height="14" uuid="80050407-1111-4000-8000-000000000407"/>
+					<reportElement style="Style_Badge_Vigencia" x="0" y="1" width="64" height="14" uuid="80050407-1111-4000-8000-000000000407"/>
 					<textFieldExpression><![CDATA[$F{ESTADO_VIGENCIA}]]></textFieldExpression>
 				</textField>
 			</frame>

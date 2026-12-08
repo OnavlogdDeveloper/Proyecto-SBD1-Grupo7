@@ -41,7 +41,7 @@
 		<box topPadding="5" leftPadding="5" bottomPadding="5" rightPadding="5"/>
 	</style>
 
-	<!-- 5. Gris Piedra (#91948C): Metadatos, Page Footer y badges HISTÓRICO/CERRADA -->
+	<!-- 5. Gris Piedra (#91948C): Metadatos, Page Footer y badges FINALIZADO/CERRADA -->
 	<style name="Style_MutedMeta" style="Style_Base" forecolor="#5E6663" fontSize="8"/>
 	<style name="Style_BadgeMuted" style="Style_Base" mode="Opaque" backcolor="#91948C" forecolor="#FFFFFF" fontSize="7.5" isBold="true" hTextAlign="Center">
 		<box topPadding="2" leftPadding="5" bottomPadding="2" rightPadding="5"/>

@@ -55,7 +55,7 @@
     vw.id_viajero,
     vw.nombre_viajero,
     vw.genero_label,
-    TRUNC(MONTHS_BETWEEN(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE), vw.fecha_nacimiento) / 12) AS edad,
+    fn_calcular_edad_viajero(vw.fecha_nacimiento, NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE)) AS edad,
     vw.nro_reg_viajero
 FROM VW_VIAJES_PENDIENTES_VALORACION vw
 WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')

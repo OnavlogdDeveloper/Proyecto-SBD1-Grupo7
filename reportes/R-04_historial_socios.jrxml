@@ -16,10 +16,10 @@
 			<style forecolor="#305F72" isItalic="true"/>
 		</conditionalStyle>
 	</style>
-	<style name="Style_Badge_Vigencia" style="Style_Base" mode="Opaque" forecolor="#FFFFFF" backcolor="#305F72" hTextAlign="Center" fontSize="7.5" isBold="true">
-		<box topPadding="2" leftPadding="5" bottomPadding="2" rightPadding="5"/>
+	<style name="Style_Badge_Vigencia" style="Style_Base" mode="Opaque" forecolor="#FFFFFF" backcolor="#305F72" hTextAlign="Center" fontSize="7" isBold="true">
+		<box topPadding="2" leftPadding="3" bottomPadding="2" rightPadding="3"/>
 		<conditionalStyle>
-			<conditionExpression><![CDATA["HISTÓRICO".equals($F{ESTADO_VIGENCIA})]]></conditionExpression>
+			<conditionExpression><![CDATA["FINALIZADO".equals($F{ESTADO_VIGENCIA})]]></conditionExpression>
 			<style mode="Opaque" forecolor="#FFFFFF" backcolor="#91948C"/>
 		</conditionalStyle>
 	</style>
@@ -28,7 +28,7 @@
 		<defaultValueExpression><![CDATA["Tour Operadora Andina"]]></defaultValueExpression>
 	</parameter>
 	<parameter name="P_ESTADO" class="java.lang.String">
-		<parameterDescription><![CDATA[Estado de la alianza: ACTIVO, HISTORICO o TODOS / vacío (opcional)]]></parameterDescription>
+		<parameterDescription><![CDATA[Estado de la alianza: ACTIVO, FINALIZADO o TODOS / vacío (opcional)]]></parameterDescription>
 	</parameter>
 	<parameter name="P_FECHA_DESDE" class="java.util.Date">
 		<parameterDescription><![CDATA[Fecha de inicio de alianza desde (opcional)]]></parameterDescription>
@@ -50,7 +50,7 @@
     vw.estado_vigencia,
     vw.orden_estado,
     CASE WHEN vw.estado_vigencia = 'ACTIVO' THEN 1 ELSE 0 END AS es_activo,
-    CASE WHEN vw.estado_vigencia = 'HISTÓRICO' THEN 1 ELSE 0 END AS es_historico
+    CASE WHEN vw.estado_vigencia = 'FINALIZADO' THEN 1 ELSE 0 END AS es_finalizado
 FROM VW_HISTORIAL_SOCIOS vw
 WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.nombre_agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(vw.fecha_inicio) >= TRUNC($P{P_FECHA_DESDE}))
@@ -58,7 +58,7 @@ WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPP
   AND (
       $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) IS NULL OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
       OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND vw.estado_vigencia = 'ACTIVO')
-      OR (UPPER(TRIM($P{P_ESTADO})) IN ('HISTORICO', 'HISTÓRICO', 'HISTORICOS', 'HISTÓRICOS') AND vw.estado_vigencia = 'HISTÓRICO')
+      OR (UPPER(TRIM($P{P_ESTADO})) IN ('FINALIZADO', 'FINALIZADOS', 'FINALIZADA', 'FINALIZADAS') AND vw.estado_vigencia = 'FINALIZADO')
   )
 ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.nombre_socio]]>
 	</queryString>
@@ -74,12 +74,12 @@ ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC
 	<field name="ESTADO_VIGENCIA" class="java.lang.String"/>
 	<field name="ORDEN_ESTADO" class="java.math.BigDecimal"/>
 	<field name="ES_ACTIVO" class="java.lang.Integer"/>
-	<field name="ES_HISTORICO" class="java.lang.Integer"/>
+	<field name="ES_FINALIZADO" class="java.lang.Integer"/>
 	<variable name="GRP_ACTIVOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
 		<variableExpression><![CDATA[$F{ES_ACTIVO}]]></variableExpression>
 	</variable>
-	<variable name="GRP_HISTORICOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
-		<variableExpression><![CDATA[$F{ES_HISTORICO}]]></variableExpression>
+	<variable name="GRP_FINALIZADOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Sum">
+		<variableExpression><![CDATA[$F{ES_FINALIZADO}]]></variableExpression>
 	</variable>
 	<variable name="GRP_TOTAL_SOCIOS" class="java.lang.Integer" resetType="Group" resetGroup="grp_agencia" calculation="Count">
 		<variableExpression><![CDATA[$F{COD_SOCIA}]]></variableExpression>
@@ -152,14 +152,14 @@ ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC
 						<textElement>
 							<font fontName="DejaVu Sans" size="7" isBold="true"/>
 						</textElement>
-						<text><![CDATA[SOCIOS HISTÓRICOS]]></text>
+						<text><![CDATA[SOCIOS FINALIZADOS]]></text>
 					</staticText>
 					<textField evaluationTime="Group" evaluationGroup="grp_agencia">
 						<reportElement x="0" y="18" width="101" height="24" forecolor="#1A343D" uuid="80040111-1111-4000-8000-000000000111"/>
 						<textElement verticalAlignment="Middle">
 							<font fontName="DejaVu Sans" size="15" isBold="true"/>
 						</textElement>
-						<textFieldExpression><![CDATA[$V{GRP_HISTORICOS} == null ? 0 : $V{GRP_HISTORICOS}]]></textFieldExpression>
+						<textFieldExpression><![CDATA[$V{GRP_FINALIZADOS} == null ? 0 : $V{GRP_FINALIZADOS}]]></textFieldExpression>
 					</textField>
 				</frame>
 			</band>
@@ -171,7 +171,7 @@ ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC
 					<textElement textAlignment="Right">
 						<font size="8.5"/>
 					</textElement>
-					<textFieldExpression><![CDATA["TOTAL GENERAL DE SOCIOS (" + $F{AGENCIA_BASE} + "): " + $V{GRP_TOTAL_SOCIOS} + "  (" + ($V{GRP_ACTIVOS} == null ? 0 : $V{GRP_ACTIVOS}) + " activos / " + ($V{GRP_HISTORICOS} == null ? 0 : $V{GRP_HISTORICOS}) + " históricos)"]]></textFieldExpression>
+					<textFieldExpression><![CDATA["TOTAL GENERAL DE SOCIOS (" + $F{AGENCIA_BASE} + "): " + $V{GRP_TOTAL_SOCIOS} + "  (" + ($V{GRP_ACTIVOS} == null ? 0 : $V{GRP_ACTIVOS}) + " activos / " + ($V{GRP_FINALIZADOS} == null ? 0 : $V{GRP_FINALIZADOS}) + " finalizados)"]]></textFieldExpression>
 				</textField>
 			</band>
 		</groupFooter>
@@ -185,7 +185,7 @@ ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC
 					<textElement>
 						<font size="9"/>
 					</textElement>
-					<textFieldExpression><![CDATA["ALIANZAS EN ESTADO: " + ("ACTIVO".equals($F{ESTADO_VIGENCIA}) ? "ACTIVAS / VIGENTES" : "HISTÓRICAS / FINALIZADAS")]]></textFieldExpression>
+					<textFieldExpression><![CDATA["ALIANZAS EN ESTADO: " + ("ACTIVO".equals($F{ESTADO_VIGENCIA}) ? "ACTIVAS / VIGENTES" : "FINALIZADAS")]]></textFieldExpression>
 				</textField>
 				<!-- Encabezado Tabla 6 Columnas (540 px exactos) -->
 				<staticText>
@@ -203,28 +203,28 @@ ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC
 					<text><![CDATA[Agencia Socia]]></text>
 				</staticText>
 				<staticText>
-					<reportElement style="Style_HeaderBg" x="206" y="22" width="134" height="22" uuid="80040254-1111-4000-8000-000000000254"/>
+					<reportElement style="Style_HeaderBg" x="206" y="22" width="128" height="22" uuid="80040254-1111-4000-8000-000000000254"/>
 					<textElement>
 						<font size="8"/>
 					</textElement>
 					<text><![CDATA[Sitio Web]]></text>
 				</staticText>
 				<staticText>
-					<reportElement style="Style_HeaderBg" x="340" y="22" width="66" height="22" uuid="80040255-1111-4000-8000-000000000255"/>
+					<reportElement style="Style_HeaderBg" x="334" y="22" width="66" height="22" uuid="80040255-1111-4000-8000-000000000255"/>
 					<textElement textAlignment="Center">
 						<font size="8"/>
 					</textElement>
 					<text><![CDATA[F. Inicio]]></text>
 				</staticText>
 				<staticText>
-					<reportElement style="Style_HeaderBg" x="406" y="22" width="66" height="22" uuid="80040256-1111-4000-8000-000000000256"/>
+					<reportElement style="Style_HeaderBg" x="400" y="22" width="66" height="22" uuid="80040256-1111-4000-8000-000000000256"/>
 					<textElement textAlignment="Center">
 						<font size="8"/>
 					</textElement>
 					<text><![CDATA[F. Fin]]></text>
 				</staticText>
 				<staticText>
-					<reportElement style="Style_HeaderBg" x="472" y="22" width="68" height="22" uuid="80040257-1111-4000-8000-000000000257"/>
+					<reportElement style="Style_HeaderBg" x="466" y="22" width="74" height="22" uuid="80040257-1111-4000-8000-000000000257"/>
 					<textElement textAlignment="Center">
 						<font size="8"/>
 					</textElement>
@@ -267,7 +267,7 @@ ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC
 					<textElement>
 						<font size="8.5"/>
 					</textElement>
-					<text><![CDATA[Alianzas estratégicas activas e históricas con proyección reflexiva (regla RI-10)]]></text>
+					<text><![CDATA[Alianzas estratégicas activas y finalizadas con proyección reflexiva (regla RI-10)]]></text>
 				</staticText>
 				<frame>
 					<reportElement mode="Opaque" x="470" y="9" width="58" height="32" backcolor="#305F72" uuid="80040305-1111-4000-8000-000000000305"/>
@@ -313,30 +313,30 @@ ORDER BY vw.nombre_agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC
 				<textFieldExpression><![CDATA[$F{NOMBRE_SOCIA}]]></textFieldExpression>
 			</textField>
 			<textField textAdjust="StretchHeight">
-				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="206" y="0" width="134" height="24" uuid="80040403-1111-4000-8000-000000000403"/>
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="206" y="0" width="128" height="24" uuid="80040403-1111-4000-8000-000000000403"/>
 				<textElement>
 					<font size="7.8"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{WEB_SOCIA}]]></textFieldExpression>
 			</textField>
 			<textField pattern="dd/MM/yyyy">
-				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="340" y="0" width="66" height="24" uuid="80040404-1111-4000-8000-000000000404"/>
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="334" y="0" width="66" height="24" uuid="80040404-1111-4000-8000-000000000404"/>
 				<textElement textAlignment="Center">
 					<font size="8"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{FECHA_INICIO}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement style="Style_Detail_FechaFin" stretchType="ElementGroupHeight" x="406" y="0" width="66" height="24" uuid="80040405-1111-4000-8000-000000000405"/>
+				<reportElement style="Style_Detail_FechaFin" stretchType="ElementGroupHeight" x="400" y="0" width="66" height="24" uuid="80040405-1111-4000-8000-000000000405"/>
 				<textElement textAlignment="Center">
 					<font size="8"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{FECHA_FIN} == null ? "Vigente" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_FIN})]]></textFieldExpression>
 			</textField>
 			<frame>
-				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="472" y="0" width="68" height="24" uuid="80040406-1111-4000-8000-000000000406"/>
+				<reportElement style="Style_Detail_Zebra" stretchType="ElementGroupHeight" x="466" y="0" width="74" height="24" uuid="80040406-1111-4000-8000-000000000406"/>
 				<textField>
-					<reportElement style="Style_Badge_Vigencia" x="0" y="1" width="58" height="14" uuid="80040407-1111-4000-8000-000000000407"/>
+					<reportElement style="Style_Badge_Vigencia" x="0" y="1" width="64" height="14" uuid="80040407-1111-4000-8000-000000000407"/>
 					<textFieldExpression><![CDATA[$F{ESTADO_VIGENCIA}]]></textFieldExpression>
 				</textField>
 			</frame>

@@ -644,12 +644,13 @@ select
     trim(v.primer_nombre || ' ' || nvl(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido) as nombre_completo_viajero,
     decode(upper(trim(v.genero)), 'F', 'Femenino', 'M', 'Masculino', v.genero) as genero,
     to_char(v.fecha_nacimiento, 'dd/mm/yyyy') as fecha_nacimiento,
-    trunc(months_between(sysdate, v.fecha_nacimiento) / 12) || ' años' as edad_actual,
+    v.fecha_nacimiento as fecha_nacimiento_dt,
+    fn_calcular_edad_viajero(v.fecha_nacimiento) || ' años' as edad_actual,
     dp.id_pqte_contr as nro_presupuesto_num,
     dp.id_pqte_turist as id_paq_turist,
     nvl2(rp.nro_viajero, 'VJR-' || lpad(rp.nro_viajero, 3, '0'), 'Sin reg.') as cod_viajero,
     regexp_replace(trim(v.primer_nombre || ' ' || nvl(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido), ' +', ' ') as nombre_viajero_norm,
-    to_char(v.fecha_nacimiento, 'DD/MM/YYYY') || ' (' || trunc(months_between(sysdate, v.fecha_nacimiento) / 12) || ' a.)' as nac_edad,
+    to_char(v.fecha_nacimiento, 'DD/MM/YYYY') || ' (' || fn_calcular_edad_viajero(v.fecha_nacimiento) || ' a.)' as nac_edad,
     nvl((select listagg(to_char(ps.numero) || ' (' || pa.nombre || ')', ', ') within group (order by ps.numero)
          from pasaportes ps
          join paises pa on pa.id = ps.id_pais
@@ -731,7 +732,7 @@ select
     regexp_replace(trim(v.primer_nombre || ' ' || nvl(v.segundo_nombre || ' ', '') || v.primer_apellido || ' ' || v.segundo_apellido), ' +', ' ') as nombre_viajero,
     v.genero,
     v.fecha_nacimiento,
-    trunc(months_between(sysdate, v.fecha_nacimiento) / 12) as edad_actual,
+    fn_calcular_edad_viajero(v.fecha_nacimiento) as edad_actual,
     (select max(pa.nombre) keep (dense_rank first order by ps.numero)
      from pasaportes ps
      join paises pa on pa.id = ps.id_pais
@@ -795,7 +796,7 @@ select
     aa.fecha_fin,
     case
         when aa.fecha_fin is null or trunc(aa.fecha_fin) >= trunc(sysdate) then 'ACTIVO'
-        else 'HISTÓRICO'
+        else 'FINALIZADO'
     end as estado_vigencia,
     (select count(distinct pc.nro_presupuesto)
      from paquete_contratos pc
@@ -874,7 +875,7 @@ select
     sn.fecha_fin,
     case
         when sn.fecha_fin is null or trunc(sn.fecha_fin) >= trunc(sysdate) then 'ACTIVO'
-        else 'HISTÓRICO'
+        else 'FINALIZADO'
     end as estado_vigencia,
     a_base.pagina_web as web_agencia,
     a_base.mision_descripcion as mision_agencia,
@@ -902,7 +903,7 @@ select
     ap.fecha_fin,
     case
         when ap.fecha_fin is null or trunc(ap.fecha_fin) >= trunc(sysdate) then 'ACTIVO'
-        else 'HISTÓRICO'
+        else 'FINALIZADO'
     end as estado_vigencia,
     av.pagina_web as web_agencia,
     upper(trim(p.tipo)) as tipo_codigo,

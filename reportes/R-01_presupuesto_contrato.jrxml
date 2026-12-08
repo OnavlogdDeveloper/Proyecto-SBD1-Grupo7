@@ -38,7 +38,7 @@
     vw.cod_viajero,
     vw.nombre_viajero_norm AS nombre_viajero,
     vw.genero AS genero_label,
-    vw.nac_edad,
+    TO_CHAR(vw.fecha_nacimiento_dt, 'DD/MM/YYYY') || ' (' || fn_calcular_edad_viajero(vw.fecha_nacimiento_dt) || ' a.)' AS nac_edad,
     vw.pasaportes
 FROM VW_MANIFIESTO_VIAJEROS vw
 WHERE vw.nro_presupuesto_num = $P{DS_NRO_PRESUPUESTO}

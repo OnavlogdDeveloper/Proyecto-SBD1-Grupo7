@@ -270,6 +270,39 @@ begin
 end;
 /
 
+-- =============================================================================
+-- SECCION 1.2: FUNCTIONS
+-- =============================================================================
+
+-- Función utilitaria para calcular dinámicamente la edad en años cumplidos de
+-- un viajero a una fecha de referencia (por defecto SYSDATE), utilizada en
+-- vistas y reportes (R-01, R-02 y R-13) sin almacenar atributos derivados.
+create or replace function fn_calcular_edad_viajero (
+    p_fecha_nacimiento in viajeros.fecha_nacimiento%type,
+    p_fecha_ref        in date default sysdate
+) return number
+is
+    v_fecha_ref date := trunc(nvl(p_fecha_ref, sysdate));
+    v_edad      number(3);
+begin
+    if p_fecha_nacimiento is null then
+        return null;
+    end if;
+
+    v_edad := trunc(months_between(v_fecha_ref, trunc(p_fecha_nacimiento)) / 12);
+
+    if v_edad < 0 then
+        return 0;
+    end if;
+
+    return v_edad;
+
+exception
+    when others then
+        return null;
+end;
+/
+
 -- Nota: No se implementan triggers DML sobre tablas de Entrada (E) ni Salida (S).
 
 -- =============================================================================

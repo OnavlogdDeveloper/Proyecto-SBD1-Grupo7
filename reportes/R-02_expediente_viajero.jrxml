@@ -43,7 +43,7 @@
     vw.nombre_viajero,
     vw.genero_label,
     vw.fecha_nacimiento,
-    vw.edad_actual,
+    fn_calcular_edad_viajero(vw.fecha_nacimiento) AS edad_actual,
     vw.pasaportes_info,
     vw.registros_agencias,
     vw.cod_presupuesto,
@@ -62,17 +62,12 @@ WHERE vw.nro_presupuesto IS NOT NULL
        OR UPPER(vw.nombre_viajero) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_VIAJERO})) || '%')
   AND (
       $P{P_NRO_PASAPORTE} IS NULL OR TRIM($P{P_NRO_PASAPORTE}) IS NULL
-      OR EXISTS (
-          SELECT 1 FROM PASAPORTES ps2
-          WHERE ps2.id_viajero = vw.id_viajero
-            AND TO_CHAR(ps2.numero) LIKE '%' || TRIM($P{P_NRO_PASAPORTE}) || '%'
-      )
-      OR EXISTS (
-          SELECT 1 FROM REG_PASAJEROS rp2
-          WHERE rp2.id_viajero = vw.id_viajero
-            AND (UPPER('VJR-' || LPAD(rp2.nro_viajero, 3, '0')) = UPPER(TRIM($P{P_NRO_PASAPORTE}))
-                 OR TO_CHAR(rp2.nro_viajero) = TRIM($P{P_NRO_PASAPORTE}))
-      )
+      OR (vw.pasaportes_info <> 'Sin pasaportes registrados'
+          AND UPPER(vw.pasaportes_info) LIKE '%' || UPPER(TRIM($P{P_NRO_PASAPORTE})) || '%')
+      OR (vw.registros_agencias <> 'Sin registros en agencias'
+          AND (UPPER(vw.registros_agencias) LIKE '%' || UPPER(TRIM($P{P_NRO_PASAPORTE})) || '%'
+               OR (REGEXP_LIKE(TRIM($P{P_NRO_PASAPORTE}), '^[0-9]+$')
+                   AND UPPER(vw.registros_agencias) LIKE '%VJR-' || LPAD(TRIM($P{P_NRO_PASAPORTE}), 3, '0') || '%')))
   )
   AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND ($P{P_FECHA_DESDE} IS NULL OR TRUNC(vw.fecha_salida) >= TRUNC($P{P_FECHA_DESDE}))
