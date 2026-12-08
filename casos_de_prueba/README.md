@@ -4,8 +4,9 @@ Carpeta destinada al registro, documentación y ejecución de los **casos de pru
 
 ## Estructura de Scripts de Prueba
 
-- [`01_casos_de_prueba_ddl_dml.sql`](./01_casos_de_prueba_ddl_dml.sql): Pruebas de integridad estructural (PK, FK, `CHECK`, `UNIQUE`), verificación de carga mínima de 10 registros reales por tabla de entrada (`RI-05`) y pruebas negativas de inserción/actualización.
-- [`02_casos_de_prueba_plsql_seguridad.sql`](./02_casos_de_prueba_plsql_seguridad.sql): Pruebas funcionales de triggers, procedimientos almacenados, funciones (`RI-01` a `RI-04`), cursores para reportes (`SYS_REFCURSOR`) y pruebas de permisos/roles de seguridad lógica.
+- [`01_casos_de_prueba_ddl_dml.sql`](./01_casos_de_prueba_ddl_dml.sql): Pruebas de integridad estructural (PK, FK, `CHECK`, `UNIQUE`), verificación de carga mínima de 10 registros reales por tabla de entrada (`RI-05`) y pruebas negativas de inserción/actualización (23 positivos + 93 negativos con `ROLLBACK`).
+- [`02_casos_de_prueba_plsql_seguridad.sql`](./02_casos_de_prueba_plsql_seguridad.sql): Lote de carga integral de datos invocando los procedimientos almacenados de negocio.
+- [`03_casos_de_prueba_plsql_programas.sql`](./03_casos_de_prueba_plsql_programas.sql): Suite independiente de **48 casos de prueba** (6 por objeto: positivos, negativos y de borde con `ROLLBACK` y salida `[PASS]`/`[FAIL]` vía `DBMS_OUTPUT`) para los 6 procedimientos almacenados (`sp_ri11_registrar_itinerario`, `sp_ri13_val_contrato_agencia`, `sp_registrar_paquete_contrato`, `sp_ri17_registrar_pasajero`, `sp_ri09_registrar_precio`, `sp_ri01_val_salida_contrato`), las 2 funciones (`fn_calcular_edad_viajero`, `fn_ri02_convertir_usd_eur`) y la verificación arquitectónica de 0 triggers DML.
 
 ## Convención de Registro
 

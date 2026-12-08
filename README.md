@@ -84,7 +84,8 @@ La carpeta [`casos_de_prueba/`](./casos_de_prueba/) centraliza los scripts de va
 
 - [`casos_de_prueba/README.md`](./casos_de_prueba/README.md): Guía y convención de registro de casos de prueba.
 - [`casos_de_prueba/01_casos_de_prueba_ddl_dml.sql`](./casos_de_prueba/01_casos_de_prueba_ddl_dml.sql): Pruebas de estructura (DDL), restricciones y carga mínima de datos (`RI-05`).
-- [`casos_de_prueba/02_casos_de_prueba_plsql_seguridad.sql`](./casos_de_prueba/02_casos_de_prueba_plsql_seguridad.sql): Pruebas de triggers, programas almacenados (`RI-01` a `RI-04`) y seguridad lógica.
+- [`casos_de_prueba/02_casos_de_prueba_plsql_seguridad.sql`](./casos_de_prueba/02_casos_de_prueba_plsql_seguridad.sql): Lote integral de carga invocando procedimientos almacenados.
+- [`casos_de_prueba/03_casos_de_prueba_plsql_programas.sql`](./casos_de_prueba/03_casos_de_prueba_plsql_programas.sql): Suite independiente de 48 casos de prueba (6 por cada procedimiento y función PL/SQL + verificación de triggers) con `ROLLBACK` automático.
 
 ---
 
