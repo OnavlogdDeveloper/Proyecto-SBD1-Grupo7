@@ -56,4 +56,4 @@ Todos los reportes utilizan **parámetros significativos orientados a los usuari
 ## 3. Documentación Relacionada
 
 - **Guía de Formato, Estilo y Diseño de Reportes (v1.0.0):** [Abrir en Google Docs](https://docs.google.com/document/d/1G06nQE0qgsv15qUa8xHHse_5I061dISk_hgTVKwqfKE/edit)
-- **Guía de Casos de Prueba para Defensa de Reportes R-01 al R-13 (v2.0.0 — 39 casos verificados):** [Abrir en Google Docs](https://docs.google.com/document/d/1-s5mWGlMwJNX64PCuro6p-2CIGH6lWhgifWqXoxM59c/edit)
+- **Guía de Casos de Prueba para Defensa de Reportes R-01 al R-14 (v2.1.0 — 42 casos verificados):** [Abrir en Google Docs](https://docs.google.com/document/d/1-s5mWGlMwJNX64PCuro6p-2CIGH6lWhgifWqXoxM59c/edit)

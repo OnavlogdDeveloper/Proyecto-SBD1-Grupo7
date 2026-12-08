@@ -94,4 +94,4 @@ La carpeta [`reportes/`](./reportes/) almacena el código fuente **`.jrxml`** de
 
 - [`reportes/README.md`](./reportes/README.md): Inventario completo de los 14 reportes, vistas `VW_*`, parámetros y reglas de negocio aplicadas.
 - **Guía de Formato y Estilo de Reportes:** [Abrir en Google Docs](https://docs.google.com/document/d/1G06nQE0qgsv15qUa8xHHse_5I061dISk_hgTVKwqfKE/edit)
-- **Guía de Casos de Prueba para Defensa (39 casos, R-01 al R-13):** [Abrir en Google Docs](https://docs.google.com/document/d/1-s5mWGlMwJNX64PCuro6p-2CIGH6lWhgifWqXoxM59c/edit)
+- **Guía de Casos de Prueba para Defensa (42 casos, R-01 al R-14):** [Abrir en Google Docs](https://docs.google.com/document/d/1-s5mWGlMwJNX64PCuro6p-2CIGH6lWhgifWqXoxM59c/edit)
