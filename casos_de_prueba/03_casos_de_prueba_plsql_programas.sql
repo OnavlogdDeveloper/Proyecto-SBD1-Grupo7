@@ -15,8 +15,8 @@
 --     - Los casos POSITIVOS ejecutan limpiamente (o devuelven el resultado en
 --       grilla mediante SELECT en el caso de funciones) seguidos de ROLLBACK.
 --     - Los casos NEGATIVOS disparan directamente el error puro del catálogo
---       de errores de Oracle / aplicación (ORA-20001..ORA-20011, ORA-00001,
---       ORA-02290, ORA-02291) seguidos de ROLLBACK.
+--       de errores de Oracle / aplicación (ORA-20001..ORA-20012, ORA-00001,
+--       ORA-02291) seguidos de ROLLBACK.
 --
 -- =============================================================================
 -- CATÁLOGO DE ERRORES DE APLICACIÓN Y ORACLE CUBIERTOS
@@ -32,8 +32,9 @@
 --   ORA-20009 -> RI-01: Fecha de salida fuera del año en curso
 --   ORA-20010 -> RI-01: Fecha de salida no registrada en CALENDARIO_ANUAL
 --   ORA-20011 -> RI-01: Paquete sin tarifa vigente (fecha_fin IS NULL)
+--   ORA-20012 -> RI-07/RI-08/RI-12: Error al registrar paquete-contrato
+--                (costo <= 0, fecha_aprob < fecha_emision o factura/presupuesto duplicado)
 --   ORA-00001 -> Violación de PRIMARY KEY / UNIQUE
---   ORA-02290 -> Violación de CHECK (RI-07)
 --   ORA-02291 -> Violación de FOREIGN KEY (clave padre no encontrada)
 --
 -- =============================================================================
@@ -334,10 +335,10 @@ end;
 rollback;
 
 -- CP-REGCON-05 | Objeto: sp_registrar_paquete_contrato | Tipo: NEGATIVO
--- Regla     : Unicidad de nro_factura (UNIQUE)
+-- Regla     : RI-12 (Unicidad de nro_factura / presupuesto en PAQUETE_CONTRATOS)
 -- Objetivo  : Rechazar registro con número de factura ya utilizado (54).
 -- Entrada   : Paquete (4, 4), cliente 14, asesor 4, p_nro_factura => 54, presupuesto 85.
--- Esperado  : ORA-00001 (violación de restricción UNIQUE sobre nro_factura).
+-- Esperado  : ORA-20012 (RI-12: Error al registrar el paquete contrato: el numero de factura (54)...).
 begin
     sp_registrar_paquete_contrato(
         p_id_paq_turist     => 4,
@@ -354,10 +355,10 @@ end;
 rollback;
 
 -- CP-REGCON-06 | Objeto: sp_registrar_paquete_contrato | Tipo: NEGATIVO
--- Regla     : RI-07 (CHECK cost_total > 0)
+-- Regla     : RI-07 / RI-12 (Costo total > 0)
 -- Objetivo  : Rechazar registro con costo total negativo.
 -- Entrada   : Paquete (4, 4), cliente 14, asesor 4, p_cost_total => -100, presupuesto 86.
--- Esperado  : ORA-02290 (violación de restricción CHECK cost_total > 0).
+-- Esperado  : ORA-20012 (RI-07/RI-12: Error al registrar el paquete contrato: el costo total debe ser mayor a 0.).
 begin
     sp_registrar_paquete_contrato(
         p_id_paq_turist     => 4,
@@ -463,9 +464,9 @@ rollback;
 -- 1.5. PROCEDIMIENTO: sp_ri09_registrar_precio (Regla RI-09 — Cristian)
 -- #############################################################################
 -- Nota: sp_ri09_registrar_precio devuelve su diagnóstico en el parámetro OUT
--- p_resultado ('ok: ...' o 'error: ...'). En los casos negativos se propaga el
--- mensaje exacto retornado por el procedimiento mediante RAISE_APPLICATION_ERROR
--- para visualizar directamente el error del catálogo sin usar DBMS_OUTPUT.
+-- p_resultado ('ok: ...' o 'error: ...') sin código numérico en catálogo. En
+-- estos casos de prueba se propaga el texto retornado con -20099 (uso interno
+-- del script de pruebas) para visualizar el error directamente sin DBMS_OUTPUT.
 -- #############################################################################
 
 -- CP-RI09-01 | Objeto: sp_ri09_registrar_precio | Tipo: POSITIVO
@@ -479,7 +480,7 @@ declare
 begin
     sp_ri09_registrar_precio(2, 2, date '2026-01-01', null, 235.00, v_res);
     if lower(v_res) like 'error%' then
-        raise_application_error(-20012, v_res);
+        raise_application_error(-20099, v_res);
     end if;
 end;
 /
@@ -495,7 +496,7 @@ declare
 begin
     sp_ri09_registrar_precio(1, 1, date '2024-01-01', date '2024-12-31', 165.00, v_res);
     if lower(v_res) like 'error%' then
-        raise_application_error(-20012, v_res);
+        raise_application_error(-20099, v_res);
     end if;
 end;
 /
@@ -505,13 +506,13 @@ rollback;
 -- Regla     : RI-09 / RI-07
 -- Objetivo  : Rechazar costo diario menor o igual a 0.
 -- Entrada   : Paquete (1, 1), inicio 01/01/2025, fin NULL, costo 0.
--- Esperado  : ORA-20012 (error: el costo base por dia debe ser mayor a 0.).
+-- Esperado  : ORA-20099 (error: el costo base por dia debe ser mayor a 0.).
 declare
     v_res varchar2(400);
 begin
     sp_ri09_registrar_precio(1, 1, date '2025-01-01', null, 0, v_res);
     if lower(v_res) like 'error%' then
-        raise_application_error(-20012, v_res);
+        raise_application_error(-20099, v_res);
     end if;
 end;
 /
@@ -521,13 +522,13 @@ rollback;
 -- Regla     : RI-09 / RI-08
 -- Objetivo  : Rechazar intervalo donde fecha_fin <= fecha_inicio.
 -- Entrada   : Paquete (1, 1), inicio 01/06/2025, fin 01/06/2025, costo 170.00.
--- Esperado  : ORA-20012 (error: la fecha de fin debe ser mayor a la fecha de inicio.).
+-- Esperado  : ORA-20099 (error: la fecha de fin debe ser mayor a la fecha de inicio.).
 declare
     v_res varchar2(400);
 begin
     sp_ri09_registrar_precio(1, 1, date '2025-06-01', date '2025-06-01', 170.00, v_res);
     if lower(v_res) like 'error%' then
-        raise_application_error(-20012, v_res);
+        raise_application_error(-20099, v_res);
     end if;
 end;
 /
@@ -537,13 +538,13 @@ rollback;
 -- Regla     : RI-09 (No solapamiento de tarifas históricas)
 -- Objetivo  : Rechazar período que se solapa con tarifa cerrada existente (2023 en paq. 1).
 -- Entrada   : Paquete (1, 1), inicio 01/06/2023, fin 01/06/2024, costo 160.00.
--- Esperado  : ORA-20012 (error: el nuevo periodo de tarifa se solapa con un periodo existente...).
+-- Esperado  : ORA-20099 (error: el nuevo periodo de tarifa se solapa con un periodo existente...).
 declare
     v_res varchar2(400);
 begin
     sp_ri09_registrar_precio(1, 1, date '2023-06-01', date '2024-06-01', 160.00, v_res);
     if lower(v_res) like 'error%' then
-        raise_application_error(-20012, v_res);
+        raise_application_error(-20099, v_res);
     end if;
 end;
 /
@@ -553,13 +554,13 @@ rollback;
 -- Regla     : Integridad referencial (FK hacia PAQUETE_TURISTICO)
 -- Objetivo  : Verificar rechazo cuando el paquete turístico padre no existe.
 -- Entrada   : Paquete inexistente (99, 99), inicio 01/01/2026, fin NULL, costo 180.00.
--- Esperado  : ORA-20012 (error inesperado: ORA-02291: integrity constraint ...FK_HIST_PAQUETE violated).
+-- Esperado  : ORA-20099 (error inesperado: ORA-02291: integrity constraint ...FK_HIST_PAQUETE violated).
 declare
     v_res varchar2(400);
 begin
     sp_ri09_registrar_precio(99, 99, date '2026-01-01', null, 180.00, v_res);
     if lower(v_res) like 'error%' then
-        raise_application_error(-20012, v_res);
+        raise_application_error(-20099, v_res);
     end if;
 end;
 /

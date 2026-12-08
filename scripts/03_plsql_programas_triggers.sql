@@ -149,6 +149,21 @@ begin
         p_fecha_emision     => v_fecha_emision
     );
 
+    -- Validaciones propias del registro de contrato (RI-07 / RI-08 / RI-12)
+    if p_cost_total is null or p_cost_total <= 0 then
+        raise_application_error(
+            -20012,
+            'RI-07/RI-12: Error al registrar el paquete contrato: el costo total debe ser mayor a 0.'
+        );
+    end if;
+
+    if v_fecha_aprob < v_fecha_emision then
+        raise_application_error(
+            -20012,
+            'RI-08/RI-12: Error al registrar el paquete contrato: la fecha de aprobacion no puede ser anterior a la fecha de emision.'
+        );
+    end if;
+
     -- [INTEGRACION LISTA A - RI-01]: Descomentar al integrar sp_ri01_val_salida_contrato (Cristian Teran)
     -- sp_ri01_val_salida_contrato(
     --     p_id_paq_turist     => p_id_paq_turist,
@@ -185,6 +200,13 @@ begin
         p_id_asesor,
         p_fecha_salida
     );
+exception
+    when dup_val_on_index then
+        raise_application_error(
+            -20012,
+            'RI-12: Error al registrar el paquete contrato: el numero de factura (' || p_nro_factura ||
+            ') o presupuesto (' || v_nro_presupuesto || ') ya existe en PAQUETE_CONTRATOS.'
+        );
 end;
 /
 
