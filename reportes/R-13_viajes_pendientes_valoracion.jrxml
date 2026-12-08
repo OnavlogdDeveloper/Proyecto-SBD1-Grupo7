@@ -25,7 +25,11 @@
 			<bottomPen lineWidth="0.5" lineColor="#DCE6E9"/>
 		</box>
 		<conditionalStyle>
-			<conditionExpression><![CDATA[$F{DIAS_SIN_VALORAR}.intValue() > 25]]></conditionExpression>
+			<conditionExpression><![CDATA[$F{DIAS_SIN_VALORAR} == null]]></conditionExpression>
+			<style mode="Opaque" backcolor="#305F72" forecolor="#FFFFFF"/>
+		</conditionalStyle>
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$F{DIAS_SIN_VALORAR} != null && $F{DIAS_SIN_VALORAR}.intValue() > 25]]></conditionExpression>
 			<style mode="Opaque" backcolor="#1A343D" forecolor="#FFFFFF"/>
 		</conditionalStyle>
 	</style>
@@ -35,7 +39,7 @@
 		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
 	</parameter>
 	<parameter name="P_FECHA_CORTE" class="java.util.Date">
-		<parameterDescription><![CDATA[Fecha de corte para evaluar la ventana de 15 días (opcional; NULL = SYSDATE)]]></parameterDescription>
+		<parameterDescription><![CDATA[Fecha de corte para evaluar la ventana de 15 días (opcional; vacío = todas las valoraciones pendientes)]]></parameterDescription>
 		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
 	</parameter>
 
@@ -51,7 +55,12 @@
     vw.paquete,
     vw.fecha_salida,
     vw.fecha_retorno,
-    TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), TRUNC(SYSDATE)) - vw.fecha_retorno) AS dias_sin_valorar,
+    vw.fecha_limite_valoracion,
+    CASE
+        WHEN $P{P_FECHA_CORTE} IS NULL THEN
+            CASE WHEN TRUNC(SYSDATE) >= vw.fecha_retorno THEN TRUNC(SYSDATE - vw.fecha_retorno) ELSE NULL END
+        ELSE TRUNC(CAST($P{P_FECHA_CORTE} AS DATE) - vw.fecha_retorno)
+    END AS dias_sin_valorar,
     vw.id_viajero,
     vw.nombre_viajero,
     vw.genero_label,
@@ -59,8 +68,8 @@
     vw.nro_reg_viajero
 FROM VW_VIAJES_PENDIENTES_VALORACION vw
 WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
-  AND vw.fecha_limite_valoracion <= TRUNC(NVL(CAST($P{P_FECHA_CORTE} AS DATE), SYSDATE))
-ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, vw.primer_apellido, vw.primer_nombre]]>
+  AND ($P{P_FECHA_CORTE} IS NULL OR vw.fecha_limite_valoracion <= TRUNC(CAST($P{P_FECHA_CORTE} AS DATE)))
+ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC NULLS LAST, vw.fecha_limite_valoracion, vw.nro_presupuesto, vw.primer_apellido, vw.primer_nombre]]>
 	</queryString>
 
 	<field name="NRO_PRESUPUESTO" class="java.math.BigDecimal"/>
@@ -73,6 +82,7 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 	<field name="PAQUETE" class="java.lang.String"/>
 	<field name="FECHA_SALIDA" class="java.util.Date"/>
 	<field name="FECHA_RETORNO" class="java.util.Date"/>
+	<field name="FECHA_LIMITE_VALORACION" class="java.util.Date"/>
 	<field name="DIAS_SIN_VALORAR" class="java.math.BigDecimal"/>
 	<field name="ID_VIAJERO" class="java.math.BigDecimal"/>
 	<field name="NOMBRE_VIAJERO" class="java.lang.String"/>
@@ -111,11 +121,11 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 					<textElement><font fontName="DejaVu Sans" size="13" isBold="true"/></textElement>
 					<textFieldExpression><![CDATA[$V{AG_CONTRATOS} + ($V{AG_CONTRATOS} == 1 ? " contrato" : " contratos")]]></textFieldExpression>
 				</textField>
-				<staticText>
+				<textField>
 					<reportElement style="Style_BannerSubtitle" x="10" y="62" width="214" height="12" uuid="80130013-1111-4000-8000-000000000013"/>
 					<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
-					<text><![CDATA[Con >= 15 días de concluidos]]></text>
-				</staticText>
+					<textFieldExpression><![CDATA[$P{P_FECHA_CORTE} == null ? "Todas las valoraciones pendientes" : "Con >= 15 días de concluidos"]]></textFieldExpression>
+				</textField>
 
 				<frame>
 					<reportElement style="Style_KpiCard" x="244" y="26" width="232" height="52" uuid="80130014-1111-4000-8000-000000000014"/>
@@ -145,8 +155,8 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 					</staticText>
 					<textField>
 						<reportElement style="Style_Base" x="0" y="13" width="214" height="18" uuid="8013001a-1111-4000-8000-00000000001a"/>
-						<textElement><font fontName="DejaVu Sans" size="10.5" isBold="true"/></textElement>
-						<textFieldExpression><![CDATA["Retorno + 15d <= " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE} == null ? new java.util.Date() : $P{P_FECHA_CORTE})]]></textFieldExpression>
+						<textElement><font fontName="DejaVu Sans" size="10" isBold="true"/></textElement>
+						<textFieldExpression><![CDATA[$P{P_FECHA_CORTE} == null ? "Sin corte (Todas pendientes)" : "Retorno + 15d <= " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE})]]></textFieldExpression>
 					</textField>
 					<staticText>
 						<reportElement style="Style_MutedMeta" x="0" y="31" width="214" height="11" uuid="8013001b-1111-4000-8000-00000000001b"/>
@@ -161,7 +171,7 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 				<textField>
 					<reportElement style="Style_SubtotalBg" x="0" y="4" width="720" height="22" uuid="80130060-1111-4000-8000-000000000060"/>
 					<textElement textAlignment="Right"/>
-					<textFieldExpression><![CDATA["Total pendiente de " + $F{AGENCIA} + " al " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE} == null ? new java.util.Date() : $P{P_FECHA_CORTE}) + ":  " + $V{AG_CONTRATOS} + ($V{AG_CONTRATOS} == 1 ? " contrato" : " contratos") + "  |  " + $V{AG_VIAJEROS} + ($V{AG_VIAJEROS} == 1 ? " viajero" : " viajeros")]]></textFieldExpression>
+					<textFieldExpression><![CDATA["Total pendiente de " + $F{AGENCIA} + ($P{P_FECHA_CORTE} == null ? " (todas las pendientes)" : " al " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE})) + ":  " + $V{AG_CONTRATOS} + ($V{AG_CONTRATOS} == 1 ? " contrato" : " contratos") + "  |  " + $V{AG_VIAJEROS} + ($V{AG_VIAJEROS} == 1 ? " viajero" : " viajeros")]]></textFieldExpression>
 				</textField>
 			</band>
 		</groupFooter>
@@ -174,7 +184,7 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 				<textField textAdjust="StretchHeight">
 					<reportElement style="Style_GroupHeader" x="0" y="2" width="720" height="22" uuid="80130030-1111-4000-8000-000000000030"/>
 					<textElement><font fontName="DejaVu Sans" size="8.5" isBold="true"/></textElement>
-					<textFieldExpression><![CDATA["CONTRATO " + $F{COD_PRESUPUESTO} + " (" + $F{COD_FACTURA} + ") — Paquete: " + $F{PAQUETE} + "  |  Salida: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_SALIDA}) + "  |  Retorno: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_RETORNO}) + " (Hace " + $F{DIAS_SIN_VALORAR} + " días)"]]></textFieldExpression>
+					<textFieldExpression><![CDATA["CONTRATO " + $F{COD_PRESUPUESTO} + " (" + $F{COD_FACTURA} + ") — Paquete: " + $F{PAQUETE} + "  |  Salida: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_SALIDA}) + "  |  Retorno: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_RETORNO}) + ($F{DIAS_SIN_VALORAR} == null ? " (Lím. val.: " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($F{FECHA_LIMITE_VALORACION}) + ")" : " (Hace " + $F{DIAS_SIN_VALORAR} + " días)")]]></textFieldExpression>
 				</textField>
 				<staticText>
 					<reportElement style="Style_HeaderBg" x="0" y="24" width="94" height="22" uuid="80130035-1111-4000-8000-000000000035"/>
@@ -256,7 +266,7 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 
 			<textField textAdjust="StretchHeight">
 				<reportElement style="Style_ParamBar" x="0" y="72" width="720" height="20" uuid="80130020-1111-4000-8000-000000000020"/>
-				<textFieldExpression><![CDATA["Filtros:  Agencia = " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "(Todas las agencias)" : $P{P_NOMBRE_AGENCIA}) + "   |   Fecha de Corte = " + ($P{P_FECHA_CORTE} == null ? new java.text.SimpleDateFormat("dd/MM/yyyy").format(new java.util.Date()) + " (SYSDATE por defecto)" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE}))]]></textFieldExpression>
+				<textFieldExpression><![CDATA["Filtros:  Agencia = " + ($P{P_NOMBRE_AGENCIA} == null || $P{P_NOMBRE_AGENCIA}.trim().isEmpty() ? "(Todas las agencias)" : $P{P_NOMBRE_AGENCIA}) + "   |   Fecha de Corte = " + ($P{P_FECHA_CORTE} == null ? "(Todas las valoraciones pendientes)" : new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE}))]]></textFieldExpression>
 			</textField>
 		</band>
 	</pageHeader>
@@ -286,11 +296,11 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 			<textField isBlankWhenNull="true">
 				<reportElement style="Style_Detail_Zebra" stretchType="ContainerHeight" x="512" y="0" width="100" height="20" uuid="80130045-1111-4000-8000-000000000045"/>
 				<textElement textAlignment="Center"><font isBold="true"/></textElement>
-				<textFieldExpression><![CDATA[$F{DIAS_SIN_VALORAR} + " días"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{DIAS_SIN_VALORAR} == null ? "Por concluir" : $F{DIAS_SIN_VALORAR} + " días"]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
 				<reportElement style="Style_Badge_Prioridad" stretchType="ContainerHeight" x="612" y="0" width="108" height="20" uuid="80130046-1111-4000-8000-000000000046"/>
-				<textFieldExpression><![CDATA[$F{DIAS_SIN_VALORAR}.intValue() > 25 ? "ALTA (> 25d)" : "MEDIA (15-25d)"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{DIAS_SIN_VALORAR} == null ? "PENDIENTE" : ($F{DIAS_SIN_VALORAR}.intValue() > 25 ? "ALTA (> 25d)" : "MEDIA (15-25d)")]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>
@@ -320,7 +330,7 @@ ORDER BY vw.agencia, vw.id_agencia, dias_sin_valorar DESC, vw.nro_presupuesto, v
 		<band height="72">
 			<textField textAdjust="StretchHeight">
 				<reportElement style="Style_NoDataBox" x="0" y="10" width="720" height="52" uuid="80130099-1111-4000-8000-000000000099"/>
-				<textFieldExpression><![CDATA["No existen viajes concluidos con 15 o más días pendientes de valoración al corte " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE} == null ? new java.util.Date() : $P{P_FECHA_CORTE}) + " para los parámetros ingresados."]]></textFieldExpression>
+				<textFieldExpression><![CDATA["No existen viajes pendientes de valoración" + ($P{P_FECHA_CORTE} == null ? "" : " con 15 o más días al corte " + new java.text.SimpleDateFormat("dd/MM/yyyy").format($P{P_FECHA_CORTE})) + " para los parámetros ingresados."]]></textFieldExpression>
 			</textField>
 		</band>
 	</noData>
