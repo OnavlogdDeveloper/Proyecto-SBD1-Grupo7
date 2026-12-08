@@ -25,7 +25,6 @@
 	</style>
 	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
 		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas)]]></parameterDescription>
-		<defaultValueExpression><![CDATA["Caribe Total"]]></defaultValueExpression>
 	</parameter>
 	<parameter name="P_ESTADO" class="java.lang.String">
 		<parameterDescription><![CDATA[Estado de vigencia: ACTIVO, FINALIZADO o TODOS / vacío (opcional)]]></parameterDescription>
@@ -58,7 +57,7 @@ WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPP
   AND ($P{P_FECHA_HASTA} IS NULL OR TRUNC(vw.fecha_inicio) <= TRUNC($P{P_FECHA_HASTA}))
   AND (
       $P{P_ESTADO} IS NULL OR TRIM($P{P_ESTADO}) IS NULL OR UPPER(TRIM($P{P_ESTADO})) = 'TODOS'
-      OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS') AND vw.estado_vigencia = 'ACTIVO')
+      OR (UPPER(TRIM($P{P_ESTADO})) IN ('ACTIVO', 'ACTIVOS', 'ACTIVA', 'ACTIVAS') AND vw.estado_vigencia = 'ACTIVO')
       OR (UPPER(TRIM($P{P_ESTADO})) IN ('FINALIZADO', 'FINALIZADOS', 'FINALIZADA', 'FINALIZADAS') AND vw.estado_vigencia = 'FINALIZADO')
   )
 ORDER BY vw.agencia, vw.id_agencia, vw.orden_estado, vw.fecha_inicio DESC, vw.nombre_asesor]]>
