@@ -62,7 +62,6 @@ ORDER BY ds.id]]>
 FROM VW_SALIDAS_DISPONIBLES vw
 WHERE vw.id_agencia = $P{DS_ID_AGENCIA}
   AND vw.id_paquete = $P{DS_ID_PAQUETE}
-  AND vw.anio_salida = EXTRACT(YEAR FROM SYSDATE)
 ORDER BY vw.fecha_salida_dt]]>
 		</queryString>
 		<field name="FECHA_SALIDA" class="java.util.Date"/>

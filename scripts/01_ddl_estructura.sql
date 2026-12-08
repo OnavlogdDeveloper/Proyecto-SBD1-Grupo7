@@ -443,8 +443,7 @@ select
          from calendario_anual ca
          where ca.id_paq_turist = p.id
            and ca.id_agencia_viajes = p.id_agencia_viajes
-           and ca.fecha_salida >= trunc(sysdate)
-           and extract(year from ca.fecha_salida) = extract(year from sysdate)), 'Sin salidas vigentes') as salidas_anio_actual
+           and ca.fecha_salida >= trunc(sysdate)), 'Sin salidas vigentes') as salidas_anio_actual
 from paquete_turistico p
 join agencias_viajes a
   on a.id = p.id_agencia_viajes

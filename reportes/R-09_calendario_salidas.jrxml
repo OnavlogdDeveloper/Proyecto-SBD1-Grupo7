@@ -36,7 +36,7 @@
 
 	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
 		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas)]]></parameterDescription>
-		<defaultValueExpression><![CDATA["Safari & Africa"]]></defaultValueExpression>
+		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
 	</parameter>
 	<parameter name="P_NOMBRE_PAQUETE" class="java.lang.String">
 		<parameterDescription><![CDATA[Nombre (completo o parcial) del Paquete Turístico (opcional)]]></parameterDescription>
@@ -47,7 +47,7 @@
 		<defaultValueExpression><![CDATA[null]]></defaultValueExpression>
 	</parameter>
 
-	<!-- Apoyado en VW_SALIDAS_DISPONIBLES: salidas vigentes (>= SYSDATE) del año en curso -->
+	<!-- Apoyado en VW_SALIDAS_DISPONIBLES: todas las salidas vigentes disponibles (>= SYSDATE) -->
 	<queryString language="SQL">
 		<![CDATA[SELECT
     vw.id_agencia,
@@ -68,14 +68,13 @@
     vw.cupos_disponibles,
     vw.detalle_salida AS observaciones
 FROM VW_SALIDAS_DISPONIBLES vw
-WHERE vw.anio_salida = EXTRACT(YEAR FROM SYSDATE)
-  AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
+WHERE ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND ($P{P_NOMBRE_PAQUETE} IS NULL OR TRIM($P{P_NOMBRE_PAQUETE}) IS NULL OR UPPER(vw.paquete) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_PAQUETE})) || '%')
   AND ($P{P_MES} IS NULL OR TRIM($P{P_MES}) IS NULL
        OR TO_CHAR(vw.mes_num) = TRIM($P{P_MES})
        OR LPAD(TO_CHAR(vw.mes_num), 2, '0') = TRIM($P{P_MES})
        OR UPPER(vw.mes_nombre) LIKE '%' || UPPER(TRIM($P{P_MES})) || '%')
-ORDER BY vw.agencia, vw.id_agencia, vw.mes_num, vw.fecha_salida_dt, vw.paquete]]>
+ORDER BY vw.agencia, vw.id_agencia, vw.anio_salida, vw.mes_num, vw.fecha_salida_dt, vw.paquete]]>
 	</queryString>
 
 	<field name="ID_AGENCIA" class="java.math.BigDecimal"/>
@@ -128,7 +127,7 @@ ORDER BY vw.agencia, vw.id_agencia, vw.mes_num, vw.fecha_salida_dt, vw.paquete]]
 					<staticText>
 						<reportElement style="Style_MutedMeta" x="0" y="0" width="214" height="12" uuid="80090011-1111-4000-8000-000000000011"/>
 						<textElement><font fontName="DejaVu Sans" size="7" isBold="true"/></textElement>
-						<text><![CDATA[SALIDAS VIGENTES DEL AÑO]]></text>
+						<text><![CDATA[SALIDAS VIGENTES DISPONIBLES]]></text>
 					</staticText>
 					<textField evaluationTime="Group" evaluationGroup="grp_agencia">
 						<reportElement style="Style_Base" x="0" y="13" width="214" height="18" uuid="80090012-1111-4000-8000-000000000012"/>
@@ -157,7 +156,7 @@ ORDER BY vw.agencia, vw.id_agencia, vw.mes_num, vw.fecha_salida_dt, vw.paquete]]
 					<staticText>
 						<reportElement style="Style_MutedMeta" x="0" y="31" width="214" height="11" uuid="80090017-1111-4000-8000-000000000017"/>
 						<textElement><font fontName="DejaVu Sans" size="7"/></textElement>
-						<text><![CDATA[Calculado vía LEFT JOIN DET_PASAJEROS]]></text>
+						<text><![CDATA[Calculado desde VW_SALIDAS_DISPONIBLES]]></text>
 					</staticText>
 				</frame>
 
@@ -278,7 +277,7 @@ ORDER BY vw.agencia, vw.id_agencia, vw.mes_num, vw.fecha_salida_dt, vw.paquete]]
 			</staticText>
 			<staticText>
 				<reportElement style="Style_BannerTitle" x="14" y="19" width="605" height="23" uuid="80090006-1111-4000-8000-000000000006"/>
-				<text><![CDATA[Calendario de Salidas Disponibles por Paquete (Año en Curso)]]></text>
+				<text><![CDATA[Calendario de Salidas Disponibles por Paquete]]></text>
 			</staticText>
 			<staticText>
 				<reportElement style="Style_BannerSubtitle" x="14" y="42" width="605" height="15" uuid="80090007-1111-4000-8000-000000000007"/>

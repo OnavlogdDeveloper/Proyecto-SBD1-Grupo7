@@ -19,7 +19,6 @@
 	</style>
 	<parameter name="P_NOMBRE_AGENCIA" class="java.lang.String">
 		<parameterDescription><![CDATA[Nombre (completo o parcial) de la Agencia de Viajes (opcional; vacío = todas con catálogo vigente)]]></parameterDescription>
-		<defaultValueExpression><![CDATA["Safari & Africa"]]></defaultValueExpression>
 	</parameter>
 	<parameter name="P_TASA_EUR" class="java.math.BigDecimal">
 		<parameterDescription><![CDATA[Tasa de conversión USD a EUR (regla RI-02)]]></parameterDescription>
@@ -55,7 +54,6 @@ WHERE vw.cost_base_dia IS NOT NULL
       FROM VW_SALIDAS_DISPONIBLES vsd
       WHERE vsd.id_paquete = vw.id_paquete
         AND vsd.id_agencia = vw.id_agencia
-        AND vsd.anio_salida = EXTRACT(YEAR FROM SYSDATE)
   )
   AND ($P{P_NOMBRE_AGENCIA} IS NULL OR TRIM($P{P_NOMBRE_AGENCIA}) IS NULL OR UPPER(vw.agencia) LIKE '%' || UPPER(TRIM($P{P_NOMBRE_AGENCIA})) || '%')
   AND (
